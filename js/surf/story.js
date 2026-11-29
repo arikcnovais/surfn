@@ -57,6 +57,28 @@ export const CAST = {
   },
 };
 
+/* The outfit a cast member wears in both the dialogue portrait and on the
+   water. This is the single source of truth: a portrait and its rider cannot
+   drift apart, and every accessory is a pre-rendered PNG. */
+export const CAST_LOOK = {
+  zel:   { shirt: 'azul',    pants: 'jeans',  hair: 'azul',    accessory: 'bandana' },
+  naldo: { shirt: 'verde',   pants: 'preto',  hair: 'castanho', accessory: 'lan_cap' },
+  kaka:  { shirt: 'roxo',    pants: 'preto',  hair: 'preto',   accessory: 'grandpa_glasses' },
+  bruxa: { shirt: 'vermelho_debian', pants: 'roxo', hair: 'magenta', accessory: 'witch_hat' },
+  ze:    { shirt: 'azul_celeste', pants: 'jeans', hair: 'castanho', accessory: 'sunglasses' },
+  tia:   { shirt: 'rosa',    pants: 'branco', hair: 'loiro',   accessory: 'sun_visor' },
+  rei:   { shirt: 'amarelo', pants: 'preto',  hair: 'loiro',   accessory: 'golden_helmet' },
+  exe:   { shirt: 'preto',   pants: 'preto',  hair: 'preto',   accessory: 'headset' },
+  lenda: { shirt: 'branco',  pants: 'jeans',  hair: 'prata',   accessory: 'halo' },
+};
+
+export function castLook(who, variant = null) {
+  if (who && CAST_LOOK[who]) return { ...CAST_LOOK[who] };
+  const hit = who ? Object.entries(CAST).find(([, c]) => c.name === who) : null;
+  if (hit && CAST_LOOK[hit[0]]) return { ...CAST_LOOK[hit[0]] };
+  return { shirt: 'laranja', pants: 'jeans', hair: null, accessory: null };
+}
+
 /* Every trick has a fixed duration. Landing before it finishes is a wipeout;
    landing after it finishes banks the points. That turns the buttons into a
    decision: grab/360 fit a flat ollie, kickflip needs a ramp (or a boosted
@@ -962,13 +984,15 @@ export const CREDITS = [
   'SURFN — criado por FloatingSkies (Arikcnovais / azzynovais). Mesma pessoa, três nicks.',
   'Código, arte, level design, texto e direção: FloatingSkies.',
   '10 capítulos de carreira, 5 capítulos da Lenda e pós-game: 7 ilhas, provas, festas, mods e conquistas.',
-  'Protagonista recortado de spritesheets/shark protagonist spritesheet v3.png: tubarão de perfil, 9 poses, 9 espécies reais e 8 cores de cabelo.',
+  'Protagonista recortado de spritesheets/shark protagonist spritesheet v3.png: tubarão de perfil, 9 poses, 9 espécies reais, 14 cabelos, 15 camisas e 14 shorts.',
   'Os rivais usam as mesmas colorações de tubarão real (branco, tigre, azul, martelo, limão, lixa, baleia, salmão).',
-  'Tiles, ondas, props, retratos e papéis de parede gerados em Python na paleta do atlas original.',
+  'Tiles, ondas, props, retratos, acessórios e papéis de parede gerados em Python na paleta do atlas original.',
+  'Acessórios pré-renderizados: óculos de avô do Kaká, chapéu da Bruxinha, elmo do Rei, boné do Naldo, óculos do Zé, viseira da Tia, headset do EXE, auréola da Lenda e extras.',
   'Motor Paperwing do projeto skyblock: câmera, partículas, painéis e áudio com fallback sintetizado.',
   'Trilha casual de lan house: Spring Spring — Mad Bossa (CC0), congusbongus — Along the Way (CC BY 4.0).',
   'Tarush Singhal — Happy Ukelele Island Surfing Theme (CC0), Of Far Different Nature — Funky House (CC0).',
-  'migfus20 — Bossa Nova (CC BY 4.0). Todas instrumentais; fontes e licenças completas em CREDITS.md.',
+  'migfus20 — Bossa Nova (CC BY 4.0), MintoDog — Sky Blue Street e Hot Roadway (CC0), Brandon Morris/AntumDeluge — Feel Good Island Loop (CC0), poinl — Nautilus (CC0).',
+  'Todas instrumentais; fontes e licenças completas em CREDITS.md.',
   'SFX: Wayzata Technology / Internet Archive (CC0) + modem 56k (Public Domain Mark).',
   'Sem login, sem passe, sem anúncio: o save mora no seu navegador (surfn-2000-save-v1).',
   'Créditos, fontes e licenças completas: CREDITS.md. Áudio removido se o criador pedir.',

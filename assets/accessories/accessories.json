@@ -1,0 +1,108 @@
+{
+ "items": {
+  "grandpa_glasses": {
+   "file": "accessories/grandpa_glasses.png",
+   "name": "ÓCULOS DO VOVÔ",
+   "dx": 0.0,
+   "dy": 0.18,
+   "scale": 1.0,
+   "slot": "eyes"
+  },
+  "glasses": {
+   "file": "accessories/glasses.png",
+   "name": "ÓCULOS",
+   "dx": 0.0,
+   "dy": 0.18,
+   "scale": 1.0,
+   "slot": "eyes"
+  },
+  "witch_hat": {
+   "file": "accessories/witch_hat.png",
+   "name": "CHAPÉU DE BRUXA",
+   "dx": 0.0,
+   "dy": -0.27,
+   "scale": 1.0,
+   "slot": "hat"
+  },
+  "golden_helmet": {
+   "file": "accessories/golden_helmet.png",
+   "name": "ELMO DOURADO",
+   "dx": 0.0,
+   "dy": -0.19,
+   "scale": 1.0,
+   "slot": "hat"
+  },
+  "lan_cap": {
+   "file": "accessories/lan_cap.png",
+   "name": "BONÉ DA LAN",
+   "dx": 0.0,
+   "dy": -0.18,
+   "scale": 1.0,
+   "slot": "hat"
+  },
+  "sunglasses": {
+   "file": "accessories/sunglasses.png",
+   "name": "ÓCULOS ESCUROS",
+   "dx": 0.0,
+   "dy": 0.17,
+   "scale": 1.0,
+   "slot": "eyes"
+  },
+  "sun_visor": {
+   "file": "accessories/sun_visor.png",
+   "name": "VISEIRA SOL",
+   "dx": 0.0,
+   "dy": -0.2,
+   "scale": 1.0,
+   "slot": "eyes"
+  },
+  "headset": {
+   "file": "accessories/headset.png",
+   "name": "HEADSET",
+   "dx": 0.0,
+   "dy": -0.11,
+   "scale": 1.0,
+   "slot": "head"
+  },
+  "flower": {
+   "file": "accessories/flower.png",
+   "name": "FLOR",
+   "dx": 0.26,
+   "dy": -0.18,
+   "scale": 0.8,
+   "slot": "hair"
+  },
+  "halo": {
+   "file": "accessories/halo.png",
+   "name": "AURÉOLA",
+   "dx": 0.0,
+   "dy": -0.3,
+   "scale": 0.9,
+   "slot": "hat"
+  },
+  "bandana": {
+   "file": "accessories/bandana.png",
+   "name": "BANDANA",
+   "dx": 0.0,
+   "dy": -0.2,
+   "scale": 1.0,
+   "slot": "head"
+  },
+  "pirate_patch": {
+   "file": "accessories/pirate_patch.png",
+   "name": "TAPA-OLHO",
+   "dx": -0.04,
+   "dy": 0.16,
+   "scale": 0.95,
+   "slot": "eyes"
+  },
+  "snorkel": {
+   "file": "accessories/snorkel.png",
+   "name": "SNORKEL",
+   "dx": 0.12,
+   "dy": -0.03,
+   "scale": 0.95,
+   "slot": "eyes"
+  }
+ }
+}

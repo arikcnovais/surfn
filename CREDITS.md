@@ -37,7 +37,17 @@ O que está no jogo, para os créditos baterem com o que existe:
   (cruzeiro, carve, boost, ar e queda), com nove colorações tiradas de
   tubarões reais (branco, tigre, azul, martelo, limão, lixa, baleia, salmão e
   ponta-branca). Camisa, calça e cabelo são camadas transparentes geradas a
-  partir da arte: 8 camisas, 8 calças e 13 cores de cabelo. A folha é
+  partir da arte: 15 camisas, 14 calças e 14 cores de cabelo. As sete cores
+  extras são turquesa, vermelho, vermelho Debian, ciano, laranja Ubuntu, azul
+  celeste e verde Manjaro, recoloridas por `tools/recolor_layers.py`.
+- Acessórios pré-renderizados por `tools/gen_accessories.py` (13 PNGs, pixel
+  art 32×32 com contorno escuro e sombreamento sólido, no espírito do pixel
+  art GBA/Habbo, sem dither): óculos de avô do Kaká, chapéu da Bruxinha, elmo
+  dourado do Rei, boné da lan do Naldo, óculos escuros do Zé, viseira da Tia,
+  headset do EXE, auréola da Lenda, bandana, tapa-olho, máscara de snorkel e
+  óculos simples. Cada frame tem uma âncora de cabeça e os acessórios usam uma
+  mola com amortecimento para acompanhar curvas, saltos e quedas. Retratos e
+  riders usam `CAST_LOOK`, então o look do diálogo é o mesmo da água. A folha é
   desenhada de perfil, então a direção é o espelhamento horizontal e a
   animação vem do que a prancha está fazendo, não de um ponto cardeal. Sem
   personagens licenciados de terceiros.
@@ -75,6 +85,10 @@ monetizadas, com crédito quando a licença pede.
 | **Happy Ukelele Island Surfing Theme** | Tarush Singhal | 2022 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [OpenGameArt](https://opengameart.org/content/happy-ukelele-island-surfing-theme) |
 | **Funky House** | Of Far Different Nature | 2019 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [OpenGameArt](https://opengameart.org/content/funky-house) |
 | **Bossa Nova** | migfus20 | 2021 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [OpenGameArt](https://opengameart.org/content/bossa-nova-0) |
+| **Sky Blue Street** | MintoDog | 2024 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [OpenGameArt](https://opengameart.org/content/sky-blue-street) |
+| **Hot Roadway [Remake]** | MintoDog | 2024 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [OpenGameArt](https://opengameart.org/content/hot-roadway-remake) |
+| **Feel Good Island Loop** | Brandon Morris / AntumDeluge | 2024 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [OpenGameArt](https://opengameart.org/content/feel-good-island-loop) |
+| **Nautilus** | poinl | 2016 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [OpenGameArt](https://opengameart.org/content/nautilus) |
 
 Créditos exigidos pelas licenças CC BY:
 

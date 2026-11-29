@@ -12,6 +12,7 @@ import {
   HAIR_COLORS, HAIR_KEYS, resolveSkin, resolveHair,
   SHIRT_COLORS, SHIRT_KEYS, PANTS_COLORS, PANTS_KEYS, resolveShirt, resolvePants,
   BOARD_STYLES, BOARD_KEYS, resolveBoard,
+  ACCESSORY_STYLES, ACCESSORY_KEYS,
 } from './art.js';
 import { WorldRenderer } from './world.js';
 import { Lighting } from '../engine/lighting.js';
@@ -25,7 +26,7 @@ import {
   SANDBOX_NPCS, NPC_TALK, CUTSCENES, SEASONS, NPC_CHATTER,
   SANDBOX_JOBS, SANDBOX_COLLECTIBLES, EVENTS, BONUS_STAGES, COMMUNITY_LINES,
   MILESTONE_LINES, HOLIDAYS, TAPES, ACHIEVEMENTS,
-  TIDE_STEPS, TIDE_HINT, CREW_TALKS, CREW_ORDER, SECRET_CODES,
+  TIDE_STEPS, TIDE_HINT, CREW_TALKS, CREW_ORDER, SECRET_CODES, castLook,
 } from './story.js';
 import { MAPS, MAP_ORDER, MAP_META, THEMES, getMap } from './maps.js';
 import { Mods } from './mods.js';
@@ -35,12 +36,38 @@ import {
   setLocale, cycleLocale, languageLabel as localeLabel, registerLexicon,
 } from '../engine/i18n.js';
 import { Minigames, MINIGAMES } from './minigames.js';
+import { Online } from '../net/online.js';
 
 const SAVE_KEY = 'surfn-2000-save-v1';
 const NAME_MAX = 16;
 
 /* A surfer name is a label, not markup: accents and spaces are welcome, but
    control characters and angle brackets are not. */
+/* A single visual language for things that pay: a pulsing ground ring and a
+   floating diamond. Props never get one, so the eye can tell a gate, relic,
+   shell, kite, wave or flag from scenery at a glance. */
+function objectiveGlow(ctx, sx, sy, color, t, radius = 16) {
+  const pulse = 0.55 + Math.sin(t * 4.2) * 0.25;
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.4;
+  ctx.globalAlpha = pulse * 0.75;
+  ctx.beginPath();
+  ctx.ellipse(sx, sy + 2, radius, radius * 0.45, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.globalAlpha = 0.85;
+  const by = sy - 30 - Math.sin(t * 3) * 2;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(sx, by - 5);
+  ctx.lineTo(sx + 4, by);
+  ctx.lineTo(sx, by + 5);
+  ctx.lineTo(sx - 4, by);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
 function cleanSurferName(raw) {
   const chars = Array.from(String(raw ?? ''))
     .filter((ch) => /[\w\u00C0-\u024F .'-]/u.test(ch))
@@ -51,6 +78,7 @@ function cleanSurferName(raw) {
 }
 
 const DEFAULT_SETTINGS = {
+  local2: false,
   musicVol: 0.4, sfxVol: 0.5, muted: false, shake: true,
   scanlines: true, minimap: true, banter: true, quality: 'auto', rev: 2,
   locale: 'auto',
@@ -80,6 +108,8 @@ export class Game {
     this.ui.playerName = () => this.surferName();
     this.minigames = new Minigames(this);
     this.chapterBoost = null;
+    this.online = null;
+    this.onlineRoomData = null;
 
     this.screenName = 'boot';
     this.time = 0;
@@ -103,6 +133,7 @@ export class Game {
     this.postIndex = 0;
     this.optIndex = 0;
     this.optTab = 0;
+    this.local2 = false;
     this.galleryTab = 0;
     this.pauseIndex = 0;
     // "COMO PONTUAR": the scoring/win-rule card. Opens from the pause menu,
@@ -276,6 +307,40 @@ export class Game {
     return this.setPants(PANTS_KEYS[(at + (dir > 0 ? 1 : n - 1)) % n]);
   }
 
+  /* Pre-rendered headgear. Kept separate from the cast look so the player can
+     wear the same props as the NPCs, or nothing at all. */
+  accessoryKey() {
+    const key = this.save.accessory;
+    return key === '' || ACCESSORY_KEYS.includes(key) ? key : 'bandana';
+  }
+
+  accessoryName() {
+    if (this.accessoryKey() === '') return 'NENHUM';
+    const at = ACCESSORY_STYLES.find((a) => a.key === this.accessoryKey());
+    return at ? at.name : 'BANDANA';
+  }
+
+  setAccessory(key, quiet = false) {
+    if (key !== '' && !ACCESSORY_KEYS.includes(key)) return false;
+    this.save.accessory = key;
+    const used = this.save.accessoriesUsed = this.save.accessoriesUsed || [];
+    if (!used.includes(key)) used.push(key);
+    if (this.menuRun?.player) this.menuRun.player.accessory = key || null;
+    if (!quiet) {
+      this.audio.sfx('select');
+      this.ui.toast(`ACESSÓRIO: ${this.accessoryName()}`, '#8fd3e8', 2.2);
+    }
+    this.persist();
+    return true;
+  }
+
+  cycleAccessory(dir = 1) {
+    const keys = ['', ...ACCESSORY_KEYS];
+    const at = Math.max(0, keys.indexOf(this.accessoryKey()));
+    const n = keys.length;
+    return this.setAccessory(keys[(at + (dir > 0 ? 1 : n - 1)) % n]);
+  }
+
   boardKey() { return resolveBoard(this.save.board); }
 
   boardName() {
@@ -332,6 +397,8 @@ export class Game {
       pantsUsed: ['jeans'],
       board: 'onda',
       boardsUsed: ['onda'],
+      accessory: 'bandana',
+      accessoriesUsed: ['bandana'],
       best: {},
       relics: [],
       xp: 0,
@@ -409,6 +476,13 @@ export class Game {
       this.save.boardsUsed = Array.isArray(s.boardsUsed)
         ? s.boardsUsed.filter((k) => BOARD_KEYS.includes(k)) : [];
       if (!this.save.boardsUsed.includes(this.save.board)) this.save.boardsUsed.push(this.save.board);
+      this.save.accessory = s.accessory === '' || ACCESSORY_KEYS.includes(s.accessory)
+        ? s.accessory : 'bandana';
+      this.save.accessoriesUsed = Array.isArray(s.accessoriesUsed)
+        ? s.accessoriesUsed.filter((k) => k === '' || ACCESSORY_KEYS.includes(k)) : [];
+      if (!this.save.accessoriesUsed.includes(this.save.accessory)) {
+        this.save.accessoriesUsed.push(this.save.accessory);
+      }
       this.save.best = s.best || {};
       this.save.relics = Array.isArray(s.relics) ? s.relics : [];
       this.save.quests = s.quests && typeof s.quests === 'object' ? s.quests : {};
@@ -462,6 +536,7 @@ export class Game {
       shake: this.settings.shake, scanlines: this.settings.scanlines,
       minimap: this.settings.minimap, banter: this.settings.banter,
       quality: this.settings.quality, locale: this.settings.locale || 'auto',
+      local2: !!this.local2,
     };
     if (this.run?.def?.flow === 'sandbox' && this.run.needs) {
       const w = this.save.world;
@@ -522,6 +597,8 @@ export class Game {
     this.sea.reset('sun');
     window.addEventListener('keydown', () => this.audio.ensure(), { once: true });
     window.addEventListener('mousedown', () => this.audio.ensure(), { once: true });
+    this.local2 = !!this.settings.local2;
+    this.online = new Online(this);
     this.applyPerf(this.settings.quality, true);
     requestAnimationFrame((t) => this.loop(t));
   }
@@ -533,6 +610,7 @@ export class Game {
     try {
       if (!this.crashed) {
         this.time += dt;
+        this.input.pollPads();
         this.update(dt);
         this.render();
       } else {
@@ -1170,6 +1248,16 @@ export class Game {
     this.ui.offsetX = this.screen.uiX || 0;
     this.ui.offsetY = this.screen.uiY || 0;
     this.particles.update(dt);
+    const padN = this.input.pads.length;
+    if (this._padN === undefined) this._padN = padN;
+    else if (padN !== this._padN) {
+      if (padN > this._padN) {
+        this.ui.toast(`Controle conectado: ${this.input.pads[padN - 1]?.id?.slice(0, 34) || 'gamepad'}`,
+          '#8ee58e', 3);
+        this.audio.sfx('select');
+      }
+      this._padN = padN;
+    }
     this.tauntCd = Math.max(0, this.tauntCd - dt);
     if (this.resetConfirm > 0) this.resetConfirm -= dt;
     this.audio.update(dt, this.hourNow());
@@ -1200,6 +1288,7 @@ export class Game {
       case 'tape': this.updateTape(); break;
       case 'minigames': this.minigames.update(dt); break;
       case 'remix': this.updateRemix(); break;
+      case 'online': this.updateOnline(dt); break;
       case 'options': this.updateOptions(dt); break;
       case 'play': this.updatePlay(dt); break;
       case 'paused': this.updatePaused(dt); break;
@@ -1229,7 +1318,7 @@ export class Game {
     const map = {
       title: 'menu2000', name: 'menu2000', main: 'menu2000', career: 'menu2000', maps: 'menu2000',
       world: 'sunset', post: 'boss', gallery: 'sunset', options: 'sunset',
-      minigames: 'surfrock', results: 'victory',
+      minigames: 'surfrock', results: 'victory', online: 'menu2000',
     };
     const inRun = (this.screenName === 'play' || this.screenName === 'paused') && this.run;
     const hour = this.hourNow();
@@ -1302,6 +1391,7 @@ export class Game {
       isPlayer: true, name: this.surferName(), variant: this.skinKey(),
       hair: this.hairKey(), ai: 4, x: spawn.x, y: spawn.y,
       shirt: this.shirtKey(), pants: this.pantsKey(), board: this.boardKey(),
+      accessory: this.accessoryKey() || null,
     });
     const cast = [
       { name: 'Kaká Pentelho', variant: 'roxo', ai: 5 },
@@ -1770,8 +1860,8 @@ export class Game {
       }
       return;
     }
-    // nine settings rows (the last opens the scoring card) + five outfit tabs
-    const n = 14;
+    // nine settings rows (the last opens the scoring card) + six outfit tabs
+    const n = 15;
     if (i.hit('ArrowUp', 'KeyW')) { this.optIndex = (this.optIndex + n - 1) % n; this.audio.sfx('select'); }
     if (i.hit('ArrowDown', 'KeyS')) { this.optIndex = (this.optIndex + 1) % n; this.audio.sfx('select'); }
     if (i.hit('ArrowLeft', 'KeyA')) this.adjustOption(this.optIndex, -1);
@@ -1809,14 +1899,20 @@ export class Game {
           this.optIndex = 12;
           return;
         }
-        if (key.startsWith('board:')) {
-          this.setBoard(key.slice(6));
+        if (key.startsWith('accessory:')) {
+          this.setAccessory(key.slice(10));
           this.optTab = 4;
           this.optIndex = 13;
           return;
         }
+        if (key.startsWith('board:')) {
+          this.setBoard(key.slice(6));
+          this.optTab = 5;
+          this.optIndex = 14;
+          return;
+        }
         if (key.startsWith('tab:')) {
-          const tab = clamp(Number(key.slice(4)) || 0, 0, 4);
+          const tab = clamp(Number(key.slice(4)) || 0, 0, 5);
           this.optTab = tab;
           this.optIndex = 9 + tab;
           this.audio.sfx('select');
@@ -1866,7 +1962,8 @@ export class Game {
       case 10: this.optTab = 1; this.cycleHair(dir); break;
       case 11: this.optTab = 2; this.cycleShirt(dir); break;
       case 12: this.optTab = 3; this.cyclePants(dir); break;
-      case 13: this.optTab = 4; this.cycleBoard(dir); break;
+      case 13: this.optTab = 4; this.cycleAccessory(dir); break;
+      case 14: this.optTab = 5; this.cycleBoard(dir); break;
       default: break;
     }
     this.persist();
@@ -1941,6 +2038,17 @@ export class Game {
       this.startHeat(mapId);
       return;
     }
+    if (id === 'maps:local') {
+      this.local2 = !this.local2;
+      this.settings.local2 = this.local2;
+      this.persist();
+      this.audio.sfx('select');
+      this.ui.toast(this.local2
+        ? '2 JOGADORES: P1 WASD + J/K/L · P2 setas + ENTER + , . / · controle 2'
+        : 'Modo 1 jogador.', this.local2 ? '#8ee58e' : '#8fd3e8', 4.2);
+      return;
+    }
+    if (id === 'maps:online') { this.setScreen('online'); return; }
     if (id === 'maps:back') { this.setScreen('main'); return; }
     if (id === 'minigames:back') { this.leaveMinigames(); return; }
     if (id === 'world:start') {
@@ -2050,7 +2158,7 @@ export class Game {
       mode: 'score', duration: HEAT.duration, goal: { type: 'place', value: 1 },
       rivals, weather: map.weather,
       mods: map.weather === 'storm' ? ['rogue'] : [],
-      intro: null, flow: 'heat',
+      intro: null, flow: 'heat', local2: !!this.local2,
     });
   }
 
@@ -2827,6 +2935,136 @@ export class Game {
     this.ui.toast('De volta ao arquipélago.', '#8fd3e8');
   }
 
+  /* --------------------------------------------------------------- online */
+  onlineRoom(room) {
+    this.onlineRoomData = room;
+    const idx = MAP_ORDER.indexOf(room.map);
+    if (idx >= 0) this.mapIndex = idx;
+    if (this.screenName === 'online') {
+      this.ui.toast(room.hasPassword ? `Sala ${room.code} · com senha` : `Sala ${room.code}`, '#8ee58e', 2);
+    }
+  }
+
+  onlineStateChanged() {}
+
+  /** Called by the signalling server for host and guests at the same moment. */
+  startOnline(msg) {
+    if (!msg?.players?.length) return;
+    const selfId = msg.selfId || this.online?.selfId;
+    const hostId = msg.hostId || this.online?.room?.hostId;
+    const me = msg.players.find((p) => p.id === selfId);
+    const role = selfId === hostId ? 'host' : 'guest';
+    this.onlineMapIndex = Math.max(0, MAP_ORDER.indexOf(msg.map));
+    this.startConfig({
+      flow: 'online', id: 'online:' + (this.online?.room?.code || 'room'),
+      title: 'SALA ONLINE · ' + (this.online?.room?.code || ''),
+      mapId: msg.map || MAP_ORDER[0], duration: msg.duration || 180,
+      goal: { type: 'score', value: 6000 }, rivals: [], allies: [],
+      online: {
+        selfId, selfName: me?.name || this.surferName(),
+        hostId, role, players: msg.players,
+      },
+    });
+  }
+
+  applyOnlineSnapshot(snap) {
+    const run = this.run;
+    if (!run || run.onlineRole !== 'guest' || !Array.isArray(snap.riders)) return;
+    const all = [run.player, ...run.rivals];
+    for (const data of snap.riders) {
+      const rider = all.find((r) => r.netId && r.netId === data.id);
+      if (!rider) continue;
+      rider.score = Number(data.score) || 0;
+      rider.gates = Number(data.gates) || 0;
+      rider.combo = Number(data.combo) || 0;
+      rider.turbo = Number(data.turbo) || 0;
+      if (rider === run.player) {
+        if (Math.hypot(rider.x - data.x, rider.y - data.y) > 2.4) {
+          rider.x = data.x; rider.y = data.y;
+        }
+        continue;
+      }
+      rider.x = data.x; rider.y = data.y; rider.z = data.z || 0;
+      rider.vx = data.vx || 0; rider.vy = data.vy || 0;
+      rider.air = !!data.air; rider.lean = data.lean || 0;
+      rider.dirName = data.dir || rider.dirName;
+      rider.boostT = data.boost ? 0.4 : 0;
+    }
+    if (typeof snap.time === 'number') run.time = snap.time;
+    if (typeof snap.countdown === 'number') this.countdown = snap.countdown;
+    if (snap.phase === 'race' && run.phase === 'countdown') run.phase = 'race';
+  }
+
+  applyOnlineEnd() {
+    this.ui.toast('O host encerrou a sala.', '#8fd3e8', 3);
+  }
+
+  async createOnlineRoom() {
+    if (typeof window.prompt !== 'function') return;
+    const password = window.prompt('Senha da sala (vazio = aberta):', '') ?? null;
+    if (password === null) return;
+    try {
+      await this.online.createRoom({
+        name: this.surferName(), map: MAP_ORDER[this.mapIndex] || MAP_ORDER[0],
+        password: password.trim().slice(0, 40), duration: 180,
+      });
+      this.setScreen('online');
+    } catch (err) { this.ui.toast(err.message || 'Sem servidor de salas.', '#ff9f9f', 4); }
+  }
+
+  async joinOnlineRoom() {
+    if (typeof window.prompt !== 'function') return;
+    const code = window.prompt('Código da sala (5 letras):', '') ?? null;
+    if (!code) return;
+    const password = window.prompt('Senha da sala (se houver):', '') ?? '';
+    try {
+      await this.online.joinRoom({ name: this.surferName(), code: code.trim().toUpperCase(), password });
+      this.setScreen('online');
+    } catch (err) { this.ui.toast(err.message || 'Sem servidor de salas.', '#ff9f9f', 4); }
+  }
+
+  updateOnline() {
+    const i = this.input;
+    const o = this.online;
+    if (i.hit('Escape')) {
+      o.leave();
+      this.setScreen('maps');
+      return;
+    }
+    if (!o.inRoom) {
+      if (i.hit('KeyC')) { this.createOnlineRoom(); return; }
+      if (i.hit('KeyJ')) { this.joinOnlineRoom(); return; }
+      if (i.hit('ArrowLeft', 'KeyA')) { this.mapIndex = (this.mapIndex + MAP_ORDER.length - 1) % MAP_ORDER.length; this.audio.sfx('select'); }
+      if (i.hit('ArrowRight', 'KeyD')) { this.mapIndex = (this.mapIndex + 1) % MAP_ORDER.length; this.audio.sfx('select'); }
+      if (i.clicked) {
+        const id = this.ui.hit(i.mx, i.my);
+        if (id === 'online:create') this.createOnlineRoom();
+        else if (id === 'online:join') this.joinOnlineRoom();
+        else if (id === 'online:map-prev') { this.mapIndex = (this.mapIndex + MAP_ORDER.length - 1) % MAP_ORDER.length; }
+        else if (id === 'online:map-next') { this.mapIndex = (this.mapIndex + 1) % MAP_ORDER.length; }
+      }
+      return;
+    }
+    if (o.isHost) {
+      if (i.hit('ArrowLeft', 'KeyA')) {
+        this.mapIndex = (this.mapIndex + MAP_ORDER.length - 1) % MAP_ORDER.length;
+        o.setSettings(MAP_ORDER[this.mapIndex], 180);
+      }
+      if (i.hit('ArrowRight', 'KeyD')) {
+        this.mapIndex = (this.mapIndex + 1) % MAP_ORDER.length;
+        o.setSettings(MAP_ORDER[this.mapIndex], 180);
+      }
+      if (i.hit('Enter', 'Space')) o.startMatch();
+    }
+    if (i.clicked) {
+      const id = this.ui.hit(i.mx, i.my);
+      if (id === 'online:leave') { o.leave(); this.setScreen('maps'); }
+      else if (id === 'online:start') o.startMatch();
+      else if (id === 'online:map-prev' && o.isHost) { this.mapIndex = (this.mapIndex + MAP_ORDER.length - 1) % MAP_ORDER.length; o.setSettings(MAP_ORDER[this.mapIndex], 180); }
+      else if (id === 'online:map-next' && o.isHost) { this.mapIndex = (this.mapIndex + 1) % MAP_ORDER.length; o.setSettings(MAP_ORDER[this.mapIndex], 180); }
+    }
+  }
+
   startConfig(cfg) {
     cfg = { ...cfg, goal: { ...cfg.goal }, mods: [...(cfg.mods || [])] };
     const fx = this.mods.activeSettings();
@@ -2855,6 +3093,7 @@ export class Game {
       cfg.goal.per = per;
       cfg.goal.value = per.reduce((a, b) => a + b, 0);
     }
+    if (cfg.online) { cfg.rivals = []; cfg.allies = []; cfg.local2 = false; cfg.cutscene = null; cfg.intro = null; }
     if (!cfg.cutscene && cfg.flow === 'heat') cfg.cutscene = CUTSCENES.squad;
     if (!cfg.cutscene && cfg.flow === 'league') cfg.cutscene = CUTSCENES.squad;
     if (!cfg.cutscene && cfg.flow === 'event') cfg.cutscene = CUTSCENES.event;
@@ -2863,20 +3102,60 @@ export class Game {
     const spawn = this.findSpawn(map, map.spawn.x, map.spawn.y, taken);
     taken.push(spawn);
     const player = new Rider(map, {
-      isPlayer: true, name: this.surferName(), variant: this.skinKey(),
+      isPlayer: true, name: cfg.online?.selfName || this.surferName(), variant: this.skinKey(),
       hair: this.hairKey(), scoreMul: fx.scoreFactor,
       shirt: this.shirtKey(), pants: this.pantsKey(), board: this.boardKey(),
+      accessory: this.accessoryKey() || null,
       x: spawn.x, y: spawn.y,
     });
+    let player2 = null;
+    if (cfg.local2) {
+      const s2 = this.findSpawn(map,
+        clamp(spawn.x + 2, 2, map.w - 3), clamp(spawn.y + 1, 2, map.h - 3), taken);
+      taken.push(s2);
+      player2 = new Rider(map, {
+        name: this.save.surfer2 || 'JOGADOR 2', variant: 'azul',
+        hair: 'verde', shirt: 'azul', pants: 'preto', board: 'agua',
+        x: s2.x, y: s2.y,
+      });
+      player2.human2 = true;
+    }
+    // Online: every other lobby player rides as a human-driven rider. Host
+    // simulates all of them; guests get their positions from snapshots.
+    const netRiders = [];
+    if (cfg.online) {
+      player.netId = cfg.online.selfId;
+      const others = (cfg.online.players || []).filter((p) => p.id !== cfg.online.selfId);
+      others.forEach((p, i) => {
+        const ang = (i / Math.max(1, others.length)) * Math.PI * 2;
+        const rx = clamp(Math.round(spawn.x + Math.cos(ang) * 4), 2, map.w - 3);
+        const ry = clamp(Math.round(spawn.y + Math.sin(ang) * 3), 2, map.h - 3);
+        const s = this.findSpawn(map, rx, ry, taken);
+        taken.push(s);
+        const look = castLook(p.name);
+        const rider = new Rider(map, {
+          name: String(p.name || 'Jogador').slice(0, 16),
+          variant: ['azul', 'roxo', 'verde', 'dourado'][i % 4],
+          hair: look.hair, shirt: look.shirt, pants: look.pants,
+          accessory: look.accessory, ai: 0, x: s.x, y: s.y,
+        });
+        rider.netId = p.id;
+        rider.remote = true;
+        rider.isPlayer = false;
+        netRiders.push(rider);
+      });
+    }
     const rivals = (cfg.rivals || []).map((r, i) => {
       const ang = (i / Math.max(1, cfg.rivals.length)) * Math.PI * 2;
       const rx = clamp(Math.round(spawn.x + Math.cos(ang) * (4 + i)), 2, map.w - 3);
       const ry = clamp(Math.round(spawn.y + Math.sin(ang) * (3 + i)), 2, map.h - 3);
       const s = this.findSpawn(map, rx, ry, taken);
       taken.push(s);
+      const look = castLook(r.name, r.variant);
       const rider = new Rider(map, {
         name: r.name, variant: r.variant || 'roxo', ai: r.ai || 1,
-        x: s.x, y: s.y,
+        hair: look.hair, shirt: look.shirt, pants: look.pants,
+        accessory: look.accessory, x: s.x, y: s.y,
       });
       // the legend runs flat out: no easing off when ahead, faster gates
       rider.legend = !!r.legend;
@@ -2889,19 +3168,26 @@ export class Game {
       const ay = clamp(Math.round(spawn.y + Math.sin(ang) * 3), 2, map.h - 3);
       const s = this.findSpawn(map, ax, ay, taken);
       taken.push(s);
+      const look = castLook(a.name, a.variant);
       const rider = new Rider(map, {
         name: a.name, variant: a.variant || 'azul', ai: a.ai || 2,
-        x: s.x, y: s.y,
+        hair: look.hair, shirt: look.shirt, pants: look.pants,
+        accessory: look.accessory, x: s.x, y: s.y,
       });
       rider.team = 'player';
       rider.ally = true;
       return rider;
     });
     rivals.push(...allies);
+    rivals.push(...netRiders);
+    if (player2) { player2.isPlayer = false; rivals.push(player2); }
     this.run = {
       def: cfg,
+      online: cfg.online || null,
+      onlineRole: cfg.online?.role || null,
       map,
       player,
+      player2,
       rivals,
       periods: cfg.periods || 1,
       period: 0,
@@ -2990,6 +3276,11 @@ export class Game {
     this.guideOpen = firstMatch && !this.guidePending;
     this.screenName = 'play';
     this.screenT = 0;
+    if (cfg.online) {
+      this.guideOpen = false;
+      this.guidePending = false;
+      this.online.bindRun(this.run, cfg.online.role);
+    }
     this.audio.ensure();
     this.audio.sfx('quest');
     this.camera.snapTo(isoX(player.x, player.y), isoY(player.x, player.y) - 18);
@@ -3329,10 +3620,12 @@ export class Game {
 
     // input: screen WASD -> iso grid directions
     let ix = 0, iy = 0;
-    if (i.down('KeyW', 'ArrowUp')) { ix -= 1; iy -= 1; }
-    if (i.down('KeyS', 'ArrowDown')) { ix += 1; iy += 1; }
-    if (i.down('KeyA', 'ArrowLeft')) { ix -= 1; iy += 1; }
-    if (i.down('KeyD', 'ArrowRight')) { ix += 1; iy -= 1; }
+    // couch co-op: arrows belong to player 2, so P1 keeps WASD
+    const arrowsForP1 = !run.def.local2;
+    if (i.down('KeyW') || (arrowsForP1 && i.down('ArrowUp'))) { ix -= 1; iy -= 1; }
+    if (i.down('KeyS') || (arrowsForP1 && i.down('ArrowDown'))) { ix += 1; iy += 1; }
+    if (i.down('KeyA') || (arrowsForP1 && i.down('ArrowLeft'))) { ix -= 1; iy += 1; }
+    if (i.down('KeyD') || (arrowsForP1 && i.down('ArrowRight'))) { ix += 1; iy -= 1; }
     const dir = { x: ix, y: iy };
     if (run.invert) { dir.x = -dir.x; dir.y = -dir.y; }
     const canControl = player.lockT <= 0;
@@ -3441,9 +3734,86 @@ export class Game {
       this.save.bestMilestone = Math.max(this.save.bestMilestone || 0, mile * 1000);
     }
 
+    // Player 2 on the same screen: a real rider driven by pad 2 or the arrow
+    // keys, so couch races share the camera and the standings.
+    if (run.player2) {
+      const p2 = run.player2;
+      let ix2 = 0, iy2 = 0;
+      if (i.down('ArrowUp')) { ix2 -= 1; iy2 -= 1; }
+      if (i.down('ArrowDown')) { ix2 += 1; iy2 += 1; }
+      if (i.down('ArrowLeft')) { ix2 -= 1; iy2 += 1; }
+      if (i.down('ArrowRight')) { ix2 += 1; iy2 -= 1; }
+      const dir2 = { x: ix2, y: iy2 };
+      if (run.invert) { dir2.x = -dir2.x; dir2.y = -dir2.y; }
+      if (i.hit('Enter')) {
+        if (p2.ollie()) {
+          this.audio.sfx('jump');
+          this.particles.burst(isoX(p2.x, p2.y), isoY(p2.x, p2.y), 'water', 8);
+        }
+      }
+      if (p2.boostT <= 0 && i.down('ShiftRight') && p2.turbo >= 12) {
+        p2.startBoost(() => this.audio.sfx('boost'));
+      }
+      let tk2 = null;
+      if (i.hit('Comma')) tk2 = 'grab';
+      if (i.hit('Period')) tk2 = 'spin';
+      if (i.hit('Slash')) tk2 = 'flip';
+      if (tk2) {
+        const tr2 = p2.doTrick(tk2);
+        if (tr2) { this.audio.sfx('trick'); this.ui.showPopup(`P2 ${tr2.label}`, tr2.color, 0.5); }
+      }
+      const env2 = {
+        onBail: () => {
+          this.audio.sfx('bail');
+          this.ui.showPopup('P2 WIPEOUT!', '#ff8f6f', 1.1);
+        },
+        onTrick: (tr, pts, combo) => {
+          this.audio.sfx('trick');
+          this.ui.showPopup(`P2 ${tr.label} +${pts}${combo > 1 ? ` x${combo}` : ''}`, tr.color, 1.0);
+        },
+        onChain: (chain, bonus) => {
+          this.ui.showPopup(`P2 EMENDOU +${bonus}`, '#ffe066', 1.3);
+        },
+        onLand: () => {},
+      };
+      p2.update(dt, { map: run.map, sea: this.sea, input: dir2, canControl: p2.lockT <= 0, ...env2 });
+      p2.gateCd = Math.max(0, (p2.gateCd || 0) - dt);
+      const gate2 = p2.raceTarget(run);
+      if (gate2) {
+        const gx2 = p2.x - gate2.x, gy2 = p2.y - gate2.y;
+        if (gx2 * gx2 + gy2 * gy2 < 1.21 && p2.gateCd <= 0) {
+          p2.bankGate(run, gate2);
+          this.audio.sfx('gate');
+        }
+      }
+      p2.turbo = clamp(p2.turbo + dt * 4, 0, 100);
+      if (p2.justLaunched) p2.justLaunched = false;
+    }
+
     // rivals
     for (const r of run.rivals) {
-      if (r.hidden) continue;
+      if (r.hidden || r.human2) continue;
+      // Guests do not simulate the other riders: the host's snapshots own them.
+      if (run.onlineRole === 'guest') continue;
+      if (r.netId) {
+        const cmd = this.online?.netInput(r.netId) || { ix: 0, iy: 0 };
+        if (cmd.jump) r.ollie();
+        if (cmd.boost && r.boostT <= 0 && r.turbo >= 12) r.startBoost(() => {});
+        if (cmd.trick) r.doTrick(cmd.trick);
+        r.speedMul = 1;
+        r.raceTarget(run);
+        r.update(dt, {
+          map: run.map, sea: this.sea, input: { x: cmd.ix, y: cmd.iy },
+          canControl: r.lockT <= 0,
+          onBail: () => {}, onTrick: () => {}, onLand: () => {},
+        });
+        r.gateCd = Math.max(0, (r.gateCd || 0) - dt);
+        const netGate = r.gatePos || run.gatePos;
+        const ndx = r.x - netGate.x, ndy = r.y - netGate.y;
+        if (ndx * ndx + ndy * ndy < 1.21 && r.gateCd <= 0) r.bankGate(run, netGate);
+        r.turbo = clamp(r.turbo + dt * 4, 0, 100);
+        continue;
+      }
       // rubber-band: rivals behind push a little harder, leaders ease off —
       // except the legend, who never eases off and pushes hardest when behind
       const gap = run.player.score - r.score;
@@ -3735,6 +4105,10 @@ export class Game {
       this.sea.splash(rand(0, VIEW.W), rand(120, VIEW.H), 1);
     }
 
+    // online: the guest streams input; the host streams snapshots
+    if (run.onlineRole === 'guest') this.online?.guestFrame(dt);
+    if (run.onlineRole === 'host') this.online?.hostFrame(dt);
+
     // update camera, particles, goal
     this.updateCamera(dt);
     this.camera.shakeEnabled = this.settings.shake !== false;
@@ -3909,8 +4283,13 @@ export class Game {
     const k = 1 - Math.pow(0.02, dt);
     lead.x += (p.vx - lead.x) * k;
     lead.y += (p.vy - lead.y) * k;
-    const lx = p.x + clamp(lead.x * 0.09, -0.85, 0.85);
-    const ly = p.y + clamp(lead.y * 0.09, -0.85, 0.85);
+    let lx = p.x + clamp(lead.x * 0.09, -0.85, 0.85);
+    let ly = p.y + clamp(lead.y * 0.09, -0.85, 0.85);
+    if (run.player2) {
+      // couch co-op: frame both riders, biased to P1's lead
+      lx = (lx * 0.62) + ((run.player2.x + clamp(lead.x * 0.06, -0.6, 0.6)) * 0.38);
+      ly = (ly * 0.62) + ((run.player2.y + clamp(lead.y * 0.06, -0.6, 0.6)) * 0.38);
+    }
     this.camera.follow(isoX(lx, ly), isoY(lx, ly) - 18, dt);
   }
 
@@ -4553,6 +4932,10 @@ export class Game {
         this.ui.drawRemix(ctx, this);
         this.ui.drawCRT(wctx, this, false);
         break;
+      case 'online':
+        this.ui.drawOnline(ctx, this);
+        this.ui.drawCRT(wctx, this, false);
+        break;
       case 'options':
         this.ui.drawOptions(ctx, this);
         if (this.guideOpen) this.ui.drawGuide(ctx, this);
@@ -4770,6 +5153,7 @@ export class Game {
           ctx.ellipse(Math.round(sx), Math.round(sy), 16, 8, 0, 0, Math.PI * 2);
           ctx.stroke();
           this.art.drawSurf(ctx, 'gate', sx, sy + 4, { anchor: 'bottom', alpha: 0.98 });
+          objectiveGlow(ctx, sx, sy + 4, '#ffe066', t, 24);
         },
       });
     }
@@ -4810,6 +5194,7 @@ export class Game {
             }
             ctx.fillStyle = '#fffbe8';
             ctx.fillRect(Math.round(sx + 5), Math.round(sy - 10), 1, 1);
+            objectiveGlow(ctx, sx, sy, '#ffd24d', t, 12);
           },
         });
       }
@@ -4832,6 +5217,7 @@ export class Game {
             ctx.fill();
             ctx.globalAlpha = 1;
             this.art.drawSurf(ctx, 'rel_' + r.id, sx, sy - 6, { anchor: 'center', scale: 1.35 });
+            objectiveGlow(ctx, sx, sy, '#c08bff', t, 15);
           },
         });
       }
@@ -4888,6 +5274,7 @@ export class Game {
             ctx.lineTo(kx, ky);
             ctx.stroke();
             this.minigames.drawKite(ctx, kx, ky, 8, k.color, { t: t + k.ph });
+            objectiveGlow(ctx, sx, sy, k.color || '#ff8f6b', t + k.ph, 14);
           },
         });
       }
@@ -4910,6 +5297,7 @@ export class Game {
             ctx.stroke();
             this.art.drawSurf(ctx, 'foam0', sx, sy + 4, { anchor: 'center', alpha: 0.55, scale: 1.1 });
             this.art.drawSurf(ctx, 'foam1', sx + 8, sy - 4, { anchor: 'center', alpha: 0.42, scale: 0.85 });
+            objectiveGlow(ctx, sx, sy, '#bff7ff', t + (w.ph || 0), 22);
           },
         });
       }
@@ -4941,6 +5329,7 @@ export class Game {
             ctx.lineTo(sx + 1, sy - 15);
             ctx.closePath();
             ctx.fill();
+            objectiveGlow(ctx, sx, sy, side.color, t, 15);
           },
         });
       }

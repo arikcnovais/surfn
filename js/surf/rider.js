@@ -51,6 +51,7 @@ export class Rider {
     this.shirt = opts.shirt || 'laranja';
     this.pants = opts.pants || 'jeans';
     this.board = opts.board || 'onda';
+    this.accessory = opts.accessory || null;
     this.isPlayer = !!opts.isPlayer;
     this.ai = opts.ai || 0;
     this.speedMul = opts.speedMul || 1;
@@ -119,6 +120,7 @@ export class Rider {
     this.sprayT = 0;
     this.dirName = 'left';
     this.wet = false;
+    this.gear = { x: 0, y: 0, vx: 0, vy: 0, rot: 0, vr: 0 };
     this.camLead = { x: 0, y: 0 };
     // flow: clean, committed riding. Carves, airs and gates fill it; bails
     // empty it. At full flow the board is faster and the whole ride glows.
@@ -150,6 +152,7 @@ export class Rider {
     this.airT = 0;
     this.airChain = [];
     this.rampCd = 0.7;
+    this.kickGear(rand(-4, 4), 15, rand(-0.06, 0.06));
   }
 
   ollie() {
@@ -212,6 +215,7 @@ export class Rider {
     this.flow = 0;
     this.carveT = 0;
     this.flash = 1;
+    this.kickGear(rand(-65, 65), rand(-55, 55), rand(-0.7, 0.7));
     this.reason = reason;
   }
 
@@ -221,6 +225,7 @@ export class Rider {
     this.boostT = 0.9;
     this.turbo -= 10;
     this.flow = clamp(this.flow + 0.18, 0, 1);
+    this.kickGear(-(this.vx - this.vy) * 1.6, -5, rand(-0.08, 0.08));
     sfx?.();
     return true;
   }
@@ -228,6 +233,8 @@ export class Rider {
   /* ---------------------------------------------------------------- physics */
   update(dt, env) {
     const { map, sea, input = { x: 0, y: 0 }, canControl = true } = env;
+    const pvx = this.vx;
+    const pvy = this.vy;
     this.t += dt;
     this.anim += dt * Math.min(7.5, 2.6 + this.speed * 0.3);
     this.boostT = Math.max(0, this.boostT - dt);
@@ -394,10 +401,47 @@ export class Rider {
         this.y += dy * push;
         this.vx *= 0.82;
         this.vy *= 0.82;
+        this.kickGear(rand(-18, 18), -10, rand(-0.25, 0.25));
       }
     }
 
     this.stuckT = this.speed < 0.8 ? this.stuckT + dt : 0;
+    this.updateGear(dt, pvx, pvy);
+  }
+
+  /* Tiny spring-damper rig shared by every hat/glasses prop. It reacts to the
+     board's acceleration, lean, air time and hard landings; the draw path
+     snaps its offset to whole pixels so the 32px art stays crisp. */
+  kickGear(x = 0, y = 0, rot = 0) {
+    if (!this.gear) return;
+    this.gear.vx += x;
+    this.gear.vy += y;
+    this.gear.vr += rot;
+  }
+
+  updateGear(dt, pvx, pvy) {
+    if (!this.gear || dt <= 0) return;
+    const g = this.gear;
+    const ax = (this.vx - pvx) / dt;
+    const ay = (this.vy - pvy) / dt;
+    // local screen space: world x-y is horizontal, x+y is depth on the iso map
+    const sx = this.vx - this.vy;
+    const sy = this.vx + this.vy;
+    const targetX = clamp(-sx * 0.62 - ax * 0.012, -5.5, 5.5);
+    const targetY = clamp(-sy * 0.22 - ay * 0.008 +
+      (this.air ? -1.6 : 0) + Math.sin(this.t * 4.3) * 0.55, -5, 5);
+    const targetRot = clamp(-this.lean * 0.55 + (this.carveSide || 0) * 0.03, -0.32, 0.32);
+    const spring = 58;
+    const damp = 9.5;
+    g.vx += (targetX - g.x) * spring * dt;
+    g.vy += (targetY - g.y) * spring * dt;
+    g.vr += (targetRot - g.rot) * 52 * dt;
+    g.vx *= Math.exp(-damp * dt);
+    g.vy *= Math.exp(-damp * dt);
+    g.vr *= Math.exp(-11 * dt);
+    g.x = clamp(g.x + g.vx * dt, -7, 7);
+    g.y = clamp(g.y + g.vy * dt, -7, 7);
+    g.rot = clamp(g.rot + g.vr * dt, -0.38, 0.38);
   }
 
   move(map, dt) {
@@ -423,9 +467,11 @@ export class Rider {
   }
 
   land(env) {
+    const impact = Math.max(0, -this.vz);
     this.z = 0;
     this.vz = 0;
     this.air = false;
+    this.kickGear(rand(-10, 10), Math.min(22, impact * 0.05), rand(-0.12, 0.12));
     const t = this.trick;
     this.trick = null;
     if (t && t.t < t.dur - 0.001) {
@@ -720,6 +766,7 @@ export class Rider {
         art.drawSurfer(ctx, 0, 0, this.dirName, frame, this.variant, {
           scale, rot: -rot * 0.7, squash, state, hair,
           shirt: this.shirt, pants: this.pants, board: this.board,
+          accessory: this.accessory, accessoryGear: this.gear,
         });
         ctx.restore();
       }
@@ -767,6 +814,7 @@ export class Rider {
           this.dirName, frame, this.variant, {
             scale, rot, squash, state, hair,
             shirt: this.shirt, pants: this.pants, board: this.board,
+            accessory: this.accessory, accessoryGear: this.gear,
           });
       }
       ctx.restore();
@@ -830,6 +878,7 @@ export class Rider {
       shirt: this.shirt,
       pants: this.pants,
       board: this.board,
+      accessory: this.accessory, accessoryGear: this.gear,
     });
 
     // board spray trail

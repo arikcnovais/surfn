@@ -8,10 +8,13 @@ import { t } from '../engine/i18n.js';
 import { CAST, RELICS, RELIC_ORDER, RANKS, CHAPTERS, POSTGAME_HEATS, NEWS,
   CREDITS, TICKER_TIPS, LEGEND_CHAPTERS, HANGOUTS, ISLANDS, WORLD_QUESTS,
   HOLIDAYS, TAPES, ACHIEVEMENTS, EVENTS, BONUS_STAGES,
-  CREW_ORDER, CREW_TALKS, TIDE_HINT } from './story.js';
+  CREW_ORDER, CREW_TALKS, TIDE_HINT, castLook } from './story.js';
 import { MAP_ORDER, MAP_META, THEMES, getMap } from './maps.js';
 import { RIVAL_TINT } from './rider.js';
-import { SURFER_SKINS, HAIR_COLORS, SHIRT_COLORS, PANTS_COLORS, BOARD_STYLES } from './art.js';
+import {
+  SURFER_SKINS, HAIR_COLORS, SHIRT_COLORS, PANTS_COLORS, BOARD_STYLES,
+  ACCESSORY_STYLES,
+} from './art.js';
 
 /* Pause menu order, shared with game.js so the cursor and the buttons never
    drift apart. */
@@ -759,10 +762,13 @@ export class UI {
   castFace(ctx, game, who, x, y, size) {
     if (!who || who === 'zel') {
       this.art.face(ctx, 'shark', x, y, size,
-        game.skinKey(), game.hairKey(), game.shirtKey(), game.pantsKey());
+        game.skinKey(), game.hairKey(), game.shirtKey(), game.pantsKey(),
+        game.accessoryKey());
       return;
     }
-    this.art.face(ctx, who, x, y, size, CAST[who]?.rider);
+    const look = castLook(who);
+    this.art.face(ctx, who, x, y, size, CAST[who]?.rider,
+      look.hair, look.shirt, look.pants, look.accessory);
   }
 
   /* ---------------------------------------------------------------- dialogue */
@@ -782,7 +788,9 @@ export class UI {
     ctx.strokeRect(box.x + 10.5, box.y + 12.5, 57, 57);
     if (page.who === 'exe') {
       ctx.globalAlpha = 0.85 + Math.sin(this.t * 18) * 0.15;
-      this.art.face(ctx, 'exe', box.x + 39, box.y + 41, 54, who.rider);
+      const exeLook = castLook('exe');
+      this.art.face(ctx, 'exe', box.x + 39, box.y + 41, 54, who.rider,
+        exeLook.hair, exeLook.shirt, exeLook.pants, exeLook.accessory);
       ctx.globalAlpha = 1;
       if (Math.sin(this.t * 9) > 0.7) {
         ctx.fillStyle = 'rgba(143,123,216,0.3)';
@@ -894,7 +902,7 @@ export class UI {
     ctx.strokeStyle = 'rgba(255,224,102,0.5)';
     ctx.strokeRect(px - 32.5, py - 46.5, 65, 65);
     this.art.face(ctx, 'shark', px, py - 14, 58, game.skinKey(), game.hairKey(),
-      game.shirtKey(), game.pantsKey());
+      game.shirtKey(), game.pantsKey(), game.accessoryKey());
     drawText(ctx, game.skinName(), px, py + 24, {
       size: 5, color: C.gold, align: 'center', shadow: C.ink,
     });
@@ -937,7 +945,7 @@ export class UI {
     ctx.strokeStyle = C.gold;
     ctx.strokeRect(px - 31.5, py - 59.5, 63, 63);
     this.art.face(ctx, 'shark', px, py - 26, 58, game.skinKey(), game.hairKey(),
-      game.shirtKey(), game.pantsKey());
+      game.shirtKey(), game.pantsKey(), game.accessoryKey());
 
     const fx = x + 100, fy = y + 58, fw = w - 122, fh = 32;
     ctx.fillStyle = C.track;
@@ -1351,7 +1359,9 @@ export class UI {
       }
       ctx.fillStyle = '#0b1026';
       ctx.fillRect(x + 6, y + 6, 32, 32);
-      this.art.face(ctx, p.key, x + 22, y + 22, 30, p.cast.rider);
+      const look = castLook(p.key);
+      this.art.face(ctx, p.key, x + 22, y + 22, 30, p.cast.rider,
+        look.hair, look.shirt, look.pants, look.accessory);
       drawText(ctx, p.cast.name, x + 44, y + 5, {
         size: 6, color: sel ? C.gold : p.cast.color, shadow: C.ink,
       });
@@ -1469,11 +1479,102 @@ export class UI {
       });
     });
 
-    this.button(ctx, game, 'maps:start', x0, 318, 200, 24, 'ENTRAR NA PARTIDA \u25B6', {
+    this.button(ctx, game, 'maps:start', x0, 318, 170, 24, 'ENTRAR \u25B6', {
       color: game.mapUnlocked(getMap(MAP_ORDER[game.mapIndex]).id) ? C.gold : '#5a6273',
       size: 8,
     });
-    this.button(ctx, game, 'maps:back', x0 + 212, 318, 120, 24, 'VOLTAR', { size: 7 });
+    this.button(ctx, game, 'maps:back', x0 + 178, 318, 100, 24, 'VOLTAR', { size: 7 });
+    this.button(ctx, game, 'maps:local', x0 + 286, 318, 150, 24,
+      `2P: ${game.local2 ? 'LIGADO' : 'OFF'}`, {
+        size: 6.5, color: game.local2 ? C.green : C.dim,
+      });
+    this.button(ctx, game, 'maps:online', x0 + 444, 318, 128, 24, 'ONLINE', {
+      size: 7, color: C.blue,
+    });
+    this.drawTicker(ctx, game);
+  }
+
+  /* ---------------------------------------------------------------- online */
+  drawOnline(ctx, game) {
+    this.shade(ctx, 0.7);
+    drawText(ctx, 'SALAS ONLINE', 24, 14, { size: 15, color: C.gold, shadow: C.ink });
+    const o = game.online;
+    const room = o?.room;
+    const self = room?.players?.find((p) => p.id === o.selfId);
+    if (!room) {
+      drawText(ctx, 'Jogue com alguém no mundo inteiro. O host manda na pista; o tráfego do jogo vai direto entre vocês.', 24, 32, {
+        size: 5, color: C.blue,
+      });
+      this.panel(ctx, 52, 58, 536, 226, 1);
+      drawText(ctx, 'CRIAR UMA SALA', 74, 72, { size: 8, color: C.cream });
+      drawText(ctx, 'A sala abre com código de 5 letras. Senha é opcional.', 74, 86, {
+        size: 5, color: C.dim,
+      });
+      const map = getMap(MAP_ORDER[game.mapIndex]);
+      drawText(ctx, 'PISTA', 74, 110, { size: 5, color: C.dim });
+      drawText(ctx, fit(ctx, map.name, 220, 8), 74, 122, { size: 8, color: C.gold });
+      this.button(ctx, game, 'online:map-prev', 300, 108, 32, 22, '\u25C0', { size: 7 });
+      this.button(ctx, game, 'online:map-next', 338, 108, 32, 22, '\u25B6', { size: 7 });
+      this.button(ctx, game, 'online:create', 74, 152, 210, 30, 'CRIAR SALA (C)', {
+        size: 8, color: C.gold,
+      });
+      this.button(ctx, game, 'online:join', 300, 152, 250, 30, 'ENTRAR COM CÓDIGO (J)', {
+        size: 7, color: C.blue,
+      });
+      drawText(ctx, o?.status === 'connecting' ? 'FALANDO COM O SERVIDOR...' : 'Servidor de salas: ws://' + location.host + '/ws',
+        74, 202, { size: 5, color: o?.status === 'connecting' ? C.gold : C.dim });
+      drawText(ctx, 'Sem servidor? Rode: bun server/host.js e abra a porta 8080.', 74, 216, {
+        size: 5, color: C.blue,
+      });
+      drawText(ctx, 'O tráfego do jogo é P2P (WebRTC). Use STUN/TURN para redes restritas.', 74, 230, {
+        size: 4, color: C.dim,
+      });
+      drawText(ctx, 'ESC volta às pistas', VIEW.W / 2, 302, { size: 5, color: C.cream, align: 'center' });
+      this.drawTicker(ctx, game);
+      return;
+    }
+    const host = o.isHost;
+    drawText(ctx, host ? 'VOCÊ É O HOST' : 'VOCÊ ENTROU NA SALA', 24, 32, {
+      size: 6, color: host ? C.green : C.blue,
+    });
+    this.panel(ctx, 40, 48, 560, 238, 1);
+    drawText(ctx, 'CÓDIGO', 58, 58, { size: 5, color: C.dim });
+    drawText(ctx, room.code, 58, 78, { size: 22, color: C.gold, shadow: C.ink });
+    drawText(ctx, room.hasPassword ? 'COM SENHA' : 'ABERTA', 58, 110, {
+      size: 5, color: room.hasPassword ? C.green : C.dim,
+    });
+    drawText(ctx, 'PISTA', 300, 62, { size: 5, color: C.dim });
+    drawText(ctx, fit(ctx, getMap(room.map).name, 200, 9), 300, 74, { size: 9, color: C.cream });
+    if (host) {
+      this.button(ctx, game, 'online:map-prev', 300, 90, 28, 20, '\u25C0', { size: 6 });
+      this.button(ctx, game, 'online:map-next', 334, 90, 28, 20, '\u25B6', { size: 6 });
+      drawText(ctx, 'A/D troca a pista', 370, 94, { size: 5, color: C.dim });
+    }
+    drawText(ctx, `JOGADORES ${room.players.length}/${room.max}`, 58, 126, { size: 6, color: C.blue });
+    room.players.forEach((p, i) => {
+      const y = 140 + i * 18;
+      drawText(ctx, `${p.host ? '\u2605 ' : '   '}${p.name}`, 70, y, {
+        size: 7, color: p.id === o.selfId ? C.gold : C.cream,
+      });
+      drawText(ctx, p.id === o.selfId ? 'VOCÊ' : o.peers.get(p.id)?.open ? 'P2P OK' : 'CONECTANDO',
+        486, y, { size: 5, align: 'right', color: o.peers.get(p.id)?.open ? C.green : C.dim });
+    });
+    if (host) {
+      this.button(ctx, game, 'online:start', 58, 226, 220, 30,
+        o.canStart ? 'COMEÇAR PARTIDA (ENTER)' : 'ESPERANDO JOGADORES...', {
+          size: 7, color: o.canStart ? C.gold : '#5a6273',
+        });
+      drawText(ctx, o.openPeers + '/' + Math.max(0, room.players.length - 1) + ' canais P2P prontos',
+        292, 236, { size: 5, color: C.dim });
+    } else {
+      drawText(ctx, 'O host escolhe a pista e começa. Fica de olho no código.', 58, 236, {
+        size: 6, color: C.cream,
+      });
+    }
+    this.button(ctx, game, 'online:leave', 486, 226, 90, 30, 'SAIR', { size: 7, color: C.rose });
+    drawText(ctx, 'Compartilhe o código · conexão direta entre os jogadores · ESC sai', VIEW.W / 2, 302, {
+      size: 5, color: C.dim, align: 'center',
+    });
     this.drawTicker(ctx, game);
   }
 
@@ -1837,7 +1938,9 @@ export class UI {
         this.panel(ctx, x, y, 190, 56);
         ctx.fillStyle = '#0b1026';
         ctx.fillRect(x + 8, y + 6, 40, 40);
-        this.art.face(ctx, id, x + 28, y + 26, 36, c.rider);
+        const look = castLook(id);
+        this.art.face(ctx, id, x + 28, y + 26, 36, c.rider,
+          look.hair, look.shirt, look.pants, look.accessory);
         drawText(ctx, c.name, x + 54, y + 6, { size: 6, color: c.color });
         const lines = wrap(ctx, c.bio, 128, 5).slice(0, 4);
         lines.forEach((ln, k) => drawText(ctx, ln, x + 54, y + 17 + k * 7, {
@@ -2064,15 +2167,20 @@ export class UI {
     });
     drawText(ctx, game.resetConfirm ? 'Aperte de novo pra confirmar.' : 'clique pra escolher · setas trocam',
       ox, 306, { size: 4, color: game.resetConfirm ? C.red : C.dim });
+    const pads = game.input?.pads || [];
+    drawText(ctx, pads.length
+      ? `GAMEPAD ${pads.length}x · ${pads.map(p => p.mapping === 'standard' ? 'padrão' : 'genérico').join(' + ')}`
+      : 'GAMEPAD: conecte USB/PS2/PS3/PS4/Xbox e aperte um botão',
+    VIEW.W - 24, 306, { size: 4, color: pads.length ? C.green : C.dim, align: 'right' });
 
     /* Character card: a live portrait of the exact outfit, plus one tab per
        layer. Every tab is a grid of colourways baked by tools/slice_shark.py. */
     const cx = ox + lw + 28, cy = 48, cw = 292, ch = 252;
     this.panel(ctx, cx, cy, cw, ch);
     const tab = game.optIndex >= 9 ? game.optIndex - 9 : (game.optTab || 0);
-    const tabs = ['TUBARÃO', 'CABELO', 'CAMISA', 'CALÇA', 'PRANCHA'];
+    const tabs = ['TUBARÃO', 'CABELO', 'CAMISA', 'CALÇA', 'ACESSÓRIO', 'PRANCHA'];
     tabs.forEach((label, i) => {
-      const tw = 54, tx = cx + 10 + i * 56;
+      const tw = 45, tx = cx + 7 + i * 46;
       const sel = tab === i;
       this.rect('opt:tab:' + i, tx, cy + 8, tw, 20);
       this.panel(ctx, tx, cy + 8, tw, 20, sel ? 1 : 0.5);
@@ -2089,7 +2197,7 @@ export class UI {
     this.panel(ctx, px - 54, py - 54, 108, 108, 0.45);
     ctx.strokeStyle = 'rgba(143,211,232,0.35)';
     ctx.strokeRect(px - 53.5, py - 53.5, 107, 107);
-    if (tab === 4) {
+    if (tab === 5) {
       // the deck tab previews the whole rider, so the texture is visible
       ctx.save();
       ctx.beginPath();
@@ -2098,23 +2206,31 @@ export class UI {
       this.art.drawSurfer(ctx, px, py + 44, 'left', 1, game.skinKey(), {
         scale: 0.80, state: 'cruise', shirt: game.shirtKey(),
         pants: game.pantsKey(), board: game.boardKey(),
+        accessory: game.accessoryKey() || null,
       });
       ctx.restore();
     } else {
       this.art.face(ctx, 'shark', px, py, 96,
-        game.skinKey(), game.hairKey(), game.shirtKey(), game.pantsKey());
+        game.skinKey(), game.hairKey(), game.shirtKey(), game.pantsKey(),
+        game.accessoryKey());
     }
 
+    const accList = [
+      { key: '', name: 'NENHUM', short: 'NENHUM', css: '#263450' },
+      ...ACCESSORY_STYLES,
+    ];
     const list = tab === 0
       ? SURFER_SKINS.map((sk) => ({
         key: sk.key, name: sk.short || sk.name, css: RIVAL_TINT[sk.key] || '#c9d4e0',
       }))
       : tab === 1 ? HAIR_COLORS : tab === 2 ? SHIRT_COLORS
-        : tab === 3 ? PANTS_COLORS : BOARD_STYLES;
+        : tab === 3 ? PANTS_COLORS : tab === 4 ? accList : BOARD_STYLES;
     const cur = tab === 0 ? game.skinKey() : tab === 1 ? game.hairKey()
-      : tab === 2 ? game.shirtKey() : tab === 3 ? game.pantsKey() : game.boardKey();
+      : tab === 2 ? game.shirtKey() : tab === 3 ? game.pantsKey()
+        : tab === 4 ? game.accessoryKey() : game.boardKey();
     const curName = tab === 0 ? game.skinName() : tab === 1 ? game.hairName()
-      : tab === 2 ? game.shirtName() : tab === 3 ? game.pantsName() : game.boardName();
+      : tab === 2 ? game.shirtName() : tab === 3 ? game.pantsName()
+        : tab === 4 ? game.accessoryName() : game.boardName();
     drawText(ctx, curName, px, py + 58, { size: 6, color: C.cream, align: 'center' });
 
     const gx = cx + 11, gy = py + 72;
@@ -2124,7 +2240,7 @@ export class UI {
       const sel = it.key === cur;
       const id = tab === 0 ? 'opt:skin:' + it.key : tab === 1 ? 'opt:hair:' + it.key
         : tab === 2 ? 'opt:shirt:' + it.key : tab === 3 ? 'opt:pants:' + it.key
-          : 'opt:board:' + it.key;
+          : tab === 4 ? 'opt:accessory:' + it.key : 'opt:board:' + it.key;
       this.rect(id, x, y, 66, 19);
       ctx.fillStyle = sel ? 'rgba(255,224,102,0.18)' : 'rgba(17,32,60,0.6)';
       ctx.fillRect(x, y, 66, 19);
@@ -2132,7 +2248,7 @@ export class UI {
       ctx.strokeRect(x + 0.5, y + 0.5, 65, 18);
       ctx.fillStyle = it.css;
       ctx.fillRect(x + 4, y + 5, 9, 9);
-      drawText(ctx, it.name, x + 17, y + 6, { size: 3.6, color: sel ? C.gold : C.cream });
+      drawText(ctx, it.short || it.name, x + 17, y + 6, { size: 3.6, color: sel ? C.gold : C.cream });
     });
   }
 
@@ -2212,7 +2328,9 @@ export class UI {
         size: 8, selected: game.pauseIndex === i,
       });
     });
-    drawText(ctx, 'WASD desliza · SHIFT turbo · ESPAÇO ollie · J/K/L manobra', VIEW.W / 2, 254, {
+    drawText(ctx, game.local2
+      ? 'P1 WASD + SHIFT + ESPAÇO + J/K/L · P2 SETAS + RSHIFT + ENTER + , . /'
+      : 'WASD desliza · SHIFT turbo · ESPAÇO ollie · J/K/L manobra', VIEW.W / 2, 254, {
       size: 5, color: C.dim, align: 'center',
     });
     drawText(ctx, 'TAB abre o cartão de pontos · ESC volta ao jogo', VIEW.W / 2, 264, {
@@ -2331,8 +2449,11 @@ export class UI {
       size: 40, color: C.gold, align: 'center', shadow: C.ink, weight: 'bold',
     });
     ctx.restore();
-    drawText(ctx, 'WASD · SHIFT · ESPAÇO · J/K/L', VIEW.W / 2, VIEW.H / 2 + 34, {
-      size: 8, color: C.cream, align: 'center', shadow: C.ink,
+    const coop = game.run?.def?.local2;
+    drawText(ctx, coop
+      ? 'P1: WASD · SHIFT · ESPAÇO · J/K/L      P2: SETAS · RSHIFT · ENTER · , . /'
+      : 'WASD · SHIFT · ESPAÇO · J/K/L', VIEW.W / 2, VIEW.H / 2 + 34, {
+      size: coop ? 6 : 8, color: C.cream, align: 'center', shadow: C.ink,
     });
     drawText(ctx, 'TAB · o que dá pontos e como ganhar', VIEW.W / 2, VIEW.H / 2 + 48, {
       size: 6, color: C.blue, align: 'center', shadow: C.ink,

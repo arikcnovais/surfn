@@ -7,6 +7,15 @@
 const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD'];
 
 export function setupTouch(game) {
+  const rotate = document.getElementById('rotate');
+  const rotateOk = document.getElementById('rotate-ok');
+  if (rotate && rotateOk) {
+    try { if (sessionStorage.getItem('surfn-rotate-off')) rotate.classList.add('off'); } catch {}
+    rotateOk.addEventListener('click', () => {
+      rotate.classList.add('off');
+      try { sessionStorage.setItem('surfn-rotate-off', '1'); } catch {}
+    });
+  }
   const isTouch = (navigator.maxTouchPoints || 0) > 0 ||
     window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
   if (!isTouch) return;
@@ -94,5 +103,9 @@ export function setupTouch(game) {
 
   // On iOS the first gesture must also unlock WebAudio.
   window.addEventListener('pointerdown', () => game.audio.ensure(), { once: true });
+  // a hidden tab, a lost pointer or an OS gesture must never leave a key held
+  window.addEventListener('blur', resetStick);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) resetStick(); });
+  window.addEventListener('gamepadconnected', () => resetStick());
   resetStick();
 }

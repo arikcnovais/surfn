@@ -288,3 +288,69 @@ noscript {
   text-align: center;
   padding: 24px;
 }
+
+/* Portrait phones: the track is 16:9, so ask for landscape once instead of
+   shrinking the whole race into a letterboxed band. Dismissable and remembered. */
+#rotate {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  place-items: center;
+  padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  background: radial-gradient(circle at 50% 30%, #173a52, #081220 70%);
+  color: #fbeec8;
+  text-align: center;
+}
+#rotate .rbox { max-width: 340px; display: grid; gap: 12px; justify-items: center; }
+#rotate .rtitle { font: 900 22px/1 ui-monospace, monospace; letter-spacing: 1px; color: #ffd76a; }
+#rotate .rtext { font: 12px/1.5 ui-monospace, monospace; color: #bfe6f2; }
+#rotate button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 2px solid #8fd3e8;
+  border-radius: 4px;
+  background: #0d2436;
+  color: #fbeec8;
+  font: 700 12px/1 ui-monospace, monospace;
+  letter-spacing: .5px;
+}
+html.touch #rotate:not(.off) { display: grid; }
+@media (orientation: landscape) { html.touch #rotate { display: none !important; } }
+
+/* ---------------------------------------------------------- tablet / handheld
+   Bigger thumbs, safe-area padding and a softer pixel filter for large touch
+   screens. The stage itself is still the same 640x360 frame scaled by JS. */
+@media (pointer: coarse) and (min-width: 760px) {
+  #stick {
+    width: 150px;
+    height: 150px;
+    left: max(26px, env(safe-area-inset-left));
+    bottom: max(26px, env(safe-area-inset-bottom));
+  }
+  #knob { width: 62px; height: 62px; }
+  .tpad {
+    grid-template-columns: repeat(3, 64px);
+    gap: 10px;
+    right: max(22px, env(safe-area-inset-right));
+    bottom: max(24px, env(safe-area-inset-bottom));
+  }
+  .tpad button { width: 64px; height: 52px; font-size: 13px; }
+  canvas#game { filter: saturate(1.22) contrast(1.05) brightness(1.04); }
+}
+
+/* Landscape phones: keep controls clear of rounded corners and notches. */
+@media (pointer: coarse) and (orientation: landscape) {
+  #touch { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+}
+
+/* No accidental zoom / text selection when a pad or thumb is on the glass. */
+@media (pointer: coarse) {
+  html, body { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+  canvas#game { cursor: default; }
+}
+
+/* Wider desktop layouts keep the stage crisp instead of stretching the filter. */
+@media (min-width: 1600px) {
+  canvas#game { image-rendering: pixelated; }
+}

@@ -49,6 +49,46 @@
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "source": "https://opengameart.org/content/bossa-nova-0"
+    },
+    {
+      "id": "sky-blue-street",
+      "file": "music/sky-blue-street.mp3",
+      "title": "Sky Blue Street",
+      "artist": "MintoDog",
+      "year": "2024",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/sky-blue-street"
+    },
+    {
+      "id": "hot-roadway",
+      "file": "music/hot-roadway.mp3",
+      "title": "Hot Roadway [Remake]",
+      "artist": "MintoDog",
+      "year": "2024",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/hot-roadway-remake"
+    },
+    {
+      "id": "feel-good-island",
+      "file": "music/feel-good-island.mp3",
+      "title": "Feel Good Island Loop",
+      "artist": "Brandon Morris / AntumDeluge",
+      "year": "2024",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/feel-good-island-loop"
+    },
+    {
+      "id": "nautilus",
+      "file": "music/nautilus.mp3",
+      "title": "Nautilus",
+      "artist": "poinl",
+      "year": "2016",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/nautilus"
     }
   ],
   "themes": {
@@ -58,20 +98,26 @@
       "bossa-nova"
     ],
     "morning": [
+      "feel-good-island",
+      "sky-blue-street",
       "bossa-way",
       "surf-ukele",
       "bossa-mad"
     ],
     "dusk": [
+      "sky-blue-street",
+      "hot-roadway",
       "bossa-nova",
       "bossa-way",
       "funky-house"
     ],
     "night": [
+      "nautilus",
       "bossa-nova",
       "bossa-way"
     ],
     "rain": [
+      "nautilus",
       "bossa-nova",
       "funky-house",
       "bossa-way"
@@ -87,14 +133,19 @@
       "bossa-way"
     ],
     "sunset": [
+      "feel-good-island",
+      "hot-roadway",
       "bossa-way",
       "bossa-nova",
       "surf-ukele"
     ],
     "omen": [
+      "nautilus",
       "bossa-nova"
     ],
     "finale": [
+      "sky-blue-street",
+      "hot-roadway",
       "bossa-way"
     ],
     "winter2000": [
@@ -118,26 +169,33 @@
       "bossa-mad"
     ],
     "menu2000": [
+      "sky-blue-street",
+      "feel-good-island",
       "bossa-mad",
       "surf-ukele",
       "bossa-way"
     ],
     "surf": [
+      "feel-good-island",
+      "sky-blue-street",
       "surf-ukele",
       "bossa-way",
       "funky-house"
     ],
     "flight": [
+      "sky-blue-street",
       "funky-house",
       "surf-ukele",
       "bossa-mad"
     ],
     "festival": [
+      "feel-good-island",
       "bossa-mad",
       "surf-ukele",
       "bossa-way"
     ],
     "victory": [
+      "feel-good-island",
       "surf-ukele",
       "bossa-mad",
       "bossa-way"
@@ -158,16 +216,19 @@
       "surf-ukele"
     ],
     "surfrock": [
+      "hot-roadway",
       "surf-ukele",
       "funky-house",
       "bossa-mad"
     ],
     "radical": [
+      "hot-roadway",
       "funky-house",
       "surf-ukele",
       "bossa-way"
     ],
     "garage2000": [
+      "hot-roadway",
       "funky-house",
       "bossa-mad",
       "bossa-nova"
@@ -183,10 +244,12 @@
       "bossa-way"
     ],
     "rift": [
+      "nautilus",
       "bossa-nova",
       "bossa-way"
     ],
     "storm": [
+      "nautilus",
       "bossa-nova",
       "bossa-way"
     ],

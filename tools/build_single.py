@@ -189,7 +189,6 @@ LEGACY_ASSETS = {
     'assets/surfer_black.png', 'assets/surfer_slate.png', 'assets/surfer_cream.png',
     'assets/surfer.json',
     # Terrain is painted procedurally now (Oceanidatic renderer); the Journey
-    # atlas only remains on disk for the legacy Java port.
     'assets/journey.png', 'assets/journey.json',
 }
 

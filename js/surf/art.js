@@ -60,6 +60,13 @@ export const SHIRT_COLORS = [
   { key: 'roxo', name: 'ROXO', css: '#8a5fd0' },
   { key: 'preto', name: 'PRETO', css: '#262a33' },
   { key: 'branco', name: 'BRANCO', css: '#e8eef5' },
+  { key: 'turquesa', name: 'TURQUESA', css: '#40e0d0' },
+  { key: 'vermelho', name: 'VERMELHO', css: '#d62828' },
+  { key: 'vermelho_debian', name: 'VERMELHO DEBIAN', css: '#d70a53' },
+  { key: 'ciano', name: 'CIANO', css: '#00e5ff' },
+  { key: 'laranja_ubuntu', name: 'LARANJA UBUNTU', css: '#e95420' },
+  { key: 'azul_celeste', name: 'AZUL CELESTE', css: '#87ceeb' },
+  { key: 'verde_manjaro', name: 'VERDE MANJARO', css: '#35bf5c' },
 ];
 
 export const SHIRT_KEYS = SHIRT_COLORS.map((s) => s.key);
@@ -73,6 +80,12 @@ export const PANTS_COLORS = [
   { key: 'roxo', name: 'ROXO', css: '#6a4a9a' },
   { key: 'amarelo', name: 'AMARELO', css: '#d8b03a' },
   { key: 'rosa', name: 'ROSA', css: '#d97aa0' },
+  { key: 'turquesa', name: 'TURQUESA', css: '#40e0d0' },
+  { key: 'vermelho_debian', name: 'VERMELHO DEBIAN', css: '#d70a53' },
+  { key: 'ciano', name: 'CIANO', css: '#00e5ff' },
+  { key: 'laranja_ubuntu', name: 'LARANJA UBUNTU', css: '#e95420' },
+  { key: 'azul_celeste', name: 'AZUL CELESTE', css: '#87ceeb' },
+  { key: 'verde_manjaro', name: 'VERDE MANJARO', css: '#35bf5c' },
 ];
 
 export const PANTS_KEYS = PANTS_COLORS.map((p) => p.key);
@@ -90,6 +103,27 @@ export const BOARD_STYLES = [
 ];
 
 export const BOARD_KEYS = BOARD_STYLES.map((b) => b.key);
+
+/* Pre-rendered accessories. `key: ''` means no accessory and is handled by the
+   character-creation tab, not by a PNG. */
+export const ACCESSORY_STYLES = [
+  { key: 'grandpa_glasses', name: 'ÓCULOS DO VOVÔ', short: 'VOVÔ' },
+  { key: 'glasses', name: 'ÓCULOS', short: 'ÓCULOS' },
+  { key: 'witch_hat', name: 'CHAPÉU DE BRUXA', short: 'BRUXA' },
+  { key: 'golden_helmet', name: 'ELMO DOURADO', short: 'ELMO' },
+  { key: 'lan_cap', name: 'BONÉ DA LAN', short: 'BONÉ' },
+  { key: 'sunglasses', name: 'ÓCULOS ESCUROS', short: 'ESCURO' },
+  { key: 'sun_visor', name: 'VISEIRA SOL', short: 'VISEIRA' },
+  { key: 'headset', name: 'HEADSET', short: 'HEADSET' },
+  { key: 'flower', name: 'FLOR', short: 'FLOR' },
+  { key: 'halo', name: 'AURÉOLA', short: 'AURÉOLA' },
+  { key: 'bandana', name: 'BANDANA', short: 'BANDANA' },
+  { key: 'pirate_patch', name: 'TAPA-OLHO', short: 'TAPA-OLHO' },
+  { key: 'snorkel', name: 'SNORKEL', short: 'SNORKEL' },
+];
+
+export const ACCESSORY_KEYS = ACCESSORY_STYLES.map((a) => a.key);
+
 
 export function resolveHair(key) { return HAIR_KEYS.includes(key) ? key : 'verde'; }
 export function resolveShirt(key) { return SHIRT_KEYS.includes(key) ? key : 'laranja'; }
@@ -152,17 +186,21 @@ export class Art {
     this.shirtImgs = {};  // shirt colour name -> transparent overlay
     this.pantsImgs = {};  // shorts colour name -> transparent overlay
     this.boardImgs = {};  // deck theme -> transparent overlay
+    this.accessoryDefs = {}; // pre-rendered hats/glasses/helmets
+    this.accessoryImgs = {};
     // Procedural terrain, adapted from Oceanidatic: no terrain atlas at all.
     this.terrain = new TerrainPainter();
   }
 
   async load(onProgress) {
     onProgress?.(0.08);
-    const [atlasJson, surfJson, surferJson] = await Promise.all([
+    const [atlasJson, surfJson, surferJson, accessoryJson] = await Promise.all([
       getJson('assets/atlas.json'),
       getJson('assets/surf.json'),
       getJson('assets/shark.json'),
+      getJson('assets/accessories/accessories.json').catch(() => ({ items: {} })),
     ]);
+    this.accessoryDefs = accessoryJson.items || {};
     this.atlas = atlasJson.frames || {};
     this.surf = surfJson.frames || {};
     this.surfer = surferJson;
@@ -173,11 +211,13 @@ export class Art {
     const shirts = Object.entries(surferJson.shirts || {});
     const pants = Object.entries(surferJson.pants || {});
     const boards = Object.entries(surferJson.boards || {});
+    const accessoryList = Object.entries(this.accessoryDefs);
     const layers = [coats, hairs, shirts, pants, boards];
     const imgs = await Promise.all([
       getImg('assets/' + atlasJson.image),
       getImg('assets/' + surfJson.image),
       ...layers.flatMap((list) => list.map(([, file]) => getImg('assets/' + file))),
+      ...accessoryList.map(([, def]) => getImg('assets/' + def.file)),
     ]);
     this.images.atlas = imgs[0];
     this.images.surf = imgs[1];
@@ -189,6 +229,7 @@ export class Art {
         this.pantsImgs, this.boardImgs][li];
       list.forEach(([name]) => { bucket[name] = imgs[at++]; });
     });
+    accessoryList.forEach(([name]) => { this.accessoryImgs[name] = imgs[at++]; });
     onProgress?.(0.9);
   }
 
@@ -336,7 +377,7 @@ export class Art {
    * rides, in the chosen coat and hair colour.
    */
   face(ctx, who, x, y, size = 48, variant = 'branco', hair = null,
-    shirt = null, pants = null) {
+    shirt = null, pants = null, accessory = null) {
     const p = this.surfer?.portrait;
     if (!p) return;
     const fr = this.surfer.frames[p.frame];
@@ -368,6 +409,39 @@ export class Art {
     ctx.drawImage(img, sx, sy, p.w, p.h, dx, dy, w, h);
     for (const layer of overlays) {
       ctx.drawImage(layer, sx, sy, p.w, p.h, dx, dy, w, h);
+    }
+    ctx.restore();
+    this.drawAccessory(ctx, accessory, x, y - size * 0.04, size * 0.70);
+  }
+
+  /** Pre-rendered accessory drawn over a portrait or a rider pose. */
+  drawAccessory(ctx, key, cx, cy, size, opts = {}) {
+    if (!key) return;
+    const def = this.accessoryDefs?.[key];
+    const img = this.accessoryImgs?.[key];
+    if (!def || !img) return;
+    // 32x32 source art, drawn at whole-pixel multiples. No bilinear smoothing:
+    // the accessory keeps the same hard pixel grid as the shark sprites.
+    const target = Math.max(16, size * (def.scale ?? 1));
+    const unit = Math.max(1, Math.round(target / 32));
+    const s = unit * 32;
+    const gear = opts.gear || null;
+    // gear is a tiny spring-damper rig owned by the rider. Keeping its offset
+    // integer-aligned preserves the pixel grid while the hat lags the turn.
+    const gx = gear ? Math.round(gear.x) : 0;
+    const gy = gear ? Math.round(gear.y) : 0;
+    const dx = Math.round(cx + (def.dx || 0) * s + gx);
+    const dy = Math.round(cy + (def.dy || 0) * s + gy);
+    ctx.save();
+    if (opts.flip) ctx.scale(-1, 1);
+    ctx.globalAlpha = opts.alpha ?? 1;
+    ctx.imageSmoothingEnabled = false;
+    if (gear && Math.abs(gear.rot) > 0.002) {
+      ctx.translate(dx, dy);
+      ctx.rotate(gear.rot);
+      ctx.drawImage(img, -s / 2, -s / 2, s, s);
+    } else {
+      ctx.drawImage(img, dx - s / 2, dy - s / 2, s, s);
     }
     ctx.restore();
   }
@@ -430,6 +504,16 @@ export class Art {
     for (const layer of layers) {
       if (!layer) continue;
       ctx.drawImage(layer, fr.x, fr.y, fr.w, fr.h, dx, dy, w, h);
+    }
+    if (opts.accessory) {
+      // The head anchor is baked per animation frame from the hair overlay's
+      // alpha, so the hat/glasses travel with the pose instead of floating at
+      // one fixed spot. The gear spring adds the lag and impact motion.
+      const head = this.surfer.heads?.[idx];
+      const hx = head ? dx + head.x * s : dx + w * 0.52;
+      const hy = head ? dy + head.y * s : dy + h * 0.36;
+      this.drawAccessory(ctx, opts.accessory, hx, hy,
+        Math.min(w, h) * 0.30, { gear: opts.accessoryGear }); 
     }
   }
 

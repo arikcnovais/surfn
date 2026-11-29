@@ -168,6 +168,13 @@ export class Input {
     this.typed = '';
     this.mouse = { x: -99, y: -99, down: false, clicked: false, moved: false };
     this.anyInput = false;
+    // Gamepads: every pad is polled once per frame and folded into separate
+    // key sets, so a pad never fights the keyboard or the touch stick.
+    this.pads = [];
+    this.padKeys = new Set();
+    this.padPressed = new Set();
+    this.padPrev = [];
+    this.padLayouts = ['p1', 'p2', 'p1', 'p2'];
 
     window.addEventListener('keydown', (e) => {
       // Tab opens the scoring card, so it must not move focus off the canvas
@@ -209,13 +216,76 @@ export class Input {
   }
   releaseVirtual(code) { this.virtual.delete(code); }
   clearVirtual() { this.virtual.clear(); this.virtualPressed.clear(); }
-  down(...codes) { return codes.some((c) => this.keys.has(c) || this.virtual.has(c)); }
-  hit(...codes) {
-    return codes.some((c) => this.pressed.has(c) || this.virtualPressed.has(c));
+  down(...codes) {
+    return codes.some((c) => this.keys.has(c) || this.virtual.has(c) || this.padKeys.has(c));
   }
+  hit(...codes) {
+    return codes.some((c) => this.pressed.has(c) || this.virtualPressed.has(c) || this.padPressed.has(c));
+  }
+
+  /* Read every connected pad. Standard-mapped Xbox, PlayStation (3/4/5),
+     Switch Pro and most USB/PS2 adapters expose the same axes/buttons, so one
+     positional map covers them; non-standard pads still get axes + face
+     buttons by index instead of being ignored. */
+  pollPads() {
+    const api = navigator.getGamepads || navigator.webkitGetGamepads;
+    if (!api) return;
+    let list;
+    try { list = api.call(navigator) || []; } catch { return; }
+    const pads = [];
+    for (let i = 0; i < list.length && pads.length < 4; i++) {
+      const p = list[i];
+      if (!p) continue;
+      pads.push(p);
+    }
+    this.pads = pads.map((p, i) => ({
+      index: p.index, id: p.id, mapping: p.mapping || 'non-standard', slot: i,
+    }));
+    const held = new Set();
+    pads.forEach((p, slot) => {
+      const mine = new Set();
+      const ax = p.axes && p.axes.length ? p.axes : [0, 0];
+      const b = p.buttons || [];
+      const btn = (i) => !!(b[i] && (b[i].pressed || b[i].value > 0.5));
+      const up = btn(12) || ax[1] < -0.35;
+      const down = btn(13) || ax[1] > 0.35;
+      const left = btn(14) || ax[0] < -0.35;
+      const right = btn(15) || ax[0] > 0.35;
+      // swap face buttons on Nintendo-style pads so A stays the jump button
+      const swap = /nintendo|switch|joy-con/i.test(p.id || '');
+      const face = swap ? { a: 1, b: 0, x: 3, y: 2 } : { a: 0, b: 1, x: 2, y: 3 };
+      const layout = this.padLayouts[slot] || (slot % 2 ? 'p2' : 'p1');
+      const K = layout === 'p2'
+        ? { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight',
+          jump: 'Enter', grab: 'Comma', spin: 'Period', flip: 'Slash',
+          boost: 'ShiftRight', menu: 'Escape' }
+        : { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD',
+          jump: 'Space', grab: 'KeyJ', spin: 'KeyK', flip: 'KeyL',
+          boost: 'ShiftLeft', menu: 'Escape' };
+      const add = (code, on) => { if (on) { held.add(code); mine.add(code); } };
+      add(K.up, up); add(K.down, down); add(K.left, left); add(K.right, right);
+      add(K.jump, btn(face.a));
+      add(K.grab, btn(face.x));
+      add(K.spin, btn(face.y));
+      add(K.flip, btn(face.b));
+      add(K.boost, btn(6) || btn(7) || btn(4) || btn(5));
+      add(K.menu, btn(9));
+      // edge presses for menus / jump / tricks
+      for (const code of mine) {
+        if (!this.padPrev[slot] || !this.padPrev[slot].has(code)) this.padPressed.add(code);
+      }
+      this.padPrev[slot] = mine;
+    });
+    this.padKeys = held;
+    for (let i = 0; i < this.padPrev.length; i++) {
+      if (!pads[i]) this.padPrev[i] = null;
+    }
+  }
+
   endFrame() {
     this.pressed.clear();
     this.virtualPressed.clear();
+    this.padPressed.clear();
     this.typed = '';
     this.mouse.clicked = false;
   }

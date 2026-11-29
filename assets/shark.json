@@ -142,7 +142,14 @@
   "rosa": "shark_shirt_rosa.png",
   "roxo": "shark_shirt_roxo.png",
   "preto": "shark_shirt_preto.png",
-  "branco": "shark_shirt_branco.png"
+  "branco": "shark_shirt_branco.png",
+  "turquesa": "shark_shirt_turquesa.png",
+  "vermelho": "shark_shirt_vermelho.png",
+  "vermelho_debian": "shark_shirt_vermelho_debian.png",
+  "ciano": "shark_shirt_ciano.png",
+  "laranja_ubuntu": "shark_shirt_laranja_ubuntu.png",
+  "azul_celeste": "shark_shirt_azul_celeste.png",
+  "verde_manjaro": "shark_shirt_verde_manjaro.png"
  },
  "pants": {
   "preto": "shark_pants_preto.png",
@@ -151,7 +158,13 @@
   "verde": "shark_pants_verde.png",
   "roxo": "shark_pants_roxo.png",
   "amarelo": "shark_pants_amarelo.png",
-  "rosa": "shark_pants_rosa.png"
+  "rosa": "shark_pants_rosa.png",
+  "turquesa": "shark_pants_turquesa.png",
+  "vermelho_debian": "shark_pants_vermelho_debian.png",
+  "ciano": "shark_pants_ciano.png",
+  "laranja_ubuntu": "shark_pants_laranja_ubuntu.png",
+  "azul_celeste": "shark_pants_azul_celeste.png",
+  "verde_manjaro": "shark_pants_verde_manjaro.png"
  },
  "boards": {
   "lava": "shark_board_lava.png",
@@ -161,5 +174,39 @@
   "ouro": "shark_board_ouro.png",
   "neon": "shark_board_neon.png",
   "gelo": "shark_board_gelo.png"
- }
+ },
+ "heads": [
+  {
+   "x": 109.1,
+   "y": 52.3
+  },
+  {
+   "x": 137.3,
+   "y": 39.7
+  },
+  {
+   "x": 135.0,
+   "y": 73.1
+  },
+  {
+   "x": 117.0,
+   "y": 68.5
+  },
+  {
+   "x": 138.8,
+   "y": 67.8
+  },
+  {
+   "x": 152.4,
+   "y": 69.2
+  },
+  {
+   "x": 113.3,
+   "y": 81.5
+  },
+  {
+   "x": 93.6,
+   "y": 75.3
+  }
+ ]
 }
