@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Recrop Zel's head out of the game atlas and build the browser favicon.
+"""Recrop the shark's head out of the game atlas and build the browser favicon.
 
-The game already has one Zel sprite sheet (assets/zel_atlas.png, cut by
-tools/slice_zel.py). This takes the down-facing frame, crops just the head —
-ears, goggles, snout, collar — and drops it on a small navy badge so it still
-reads at 16x16 in a browser tab.
+The game has one shark sprite sheet (assets/shark_atlas.png, cut by
+tools/slice_shark.py) plus a head-and-shoulders portrait crop baked into
+assets/shark.json. This takes that portrait and drops it on a small navy badge
+so it still reads at 16x16 in a browser tab.
 
   python3 tools/gen_favicon.py
 
@@ -17,20 +17,15 @@ import os
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ATLAS = os.path.join(ROOT, 'assets', 'zel_atlas.png')
-JSON = os.path.join(ROOT, 'assets', 'zel.json')
+ATLAS = os.path.join(ROOT, 'assets', 'shark_atlas.png')
+JSON = os.path.join(ROOT, 'assets', 'shark.json')
 OUT = os.path.join(ROOT, 'assets', 'favicon.png')
 
 SIZE = 256
 RADIUS = 52
 RING = (98, 214, 232)
 
-# Head box inside the down-facing frame (frame 4): ears at the top, collar at
-# the bottom, the tail on the left and the arms are left out. These pixels are
-# the v2 sheet's cell (292x307, anchor 142/291); the old 248x288 cell framed
-# the head about 46px further left.
-HEAD_BOX = (104, 28, 212, 140)
-HEAD_SCALE = 2            # 108x112 -> 216x224, nearest, keeps the pixels hard
+TARGET_W = 198           # portrait width inside the 256px badge
 
 
 def lerp(a, b, t):
@@ -57,25 +52,26 @@ def badge(size=SIZE, radius=RADIUS):
 
 
 def head():
-    frames = json.load(open(JSON, encoding='utf-8'))['frames']
+    meta = json.load(open(JSON, encoding='utf-8'))
+    p = meta['portrait']
+    fr = meta['frames'][p['frame']]
     atlas = Image.open(ATLAS).convert('RGBA')
-    f = frames[4]                                   # 'down', facing the player
-    frame = atlas.crop((f['x'], f['y'], f['x'] + f['w'], f['y'] + f['h']))
-    x0, y0, x1, y1 = HEAD_BOX
-    h = frame.crop((x0, y0, x1, y1))
-    # Zel's tail floats behind the head on the left edge; a head crop doesn't
-    # want a stray flame, so clear those columns before scaling (below the
-    # ears only, the ear tuft itself reaches the edge).
-    clear = ImageDraw.Draw(h)
-    clear.rectangle((-1, 30, 24, h.height + 1), fill=(0, 0, 0, 0))
-    return h.resize((h.width * HEAD_SCALE, h.height * HEAD_SCALE), Image.NEAREST)
+    # the portrait also frames the tail and a spray of water; a favicon wants
+    # the face, so trim to the head and shoulders block
+    h = atlas.crop((fr['x'] + p['x'] + round(p['w'] * 0.24),
+                    fr['y'] + p['y'],
+                    fr['x'] + p['x'] + p['w'] - round(p['w'] * 0.04),
+                    fr['y'] + p['y'] + round(p['h'] * 0.92)))
+    scale = TARGET_W / h.width
+    return h.resize((max(1, round(h.width * scale)), max(1, round(h.height * scale))),
+                    Image.LANCZOS)
 
 
 def build():
     canvas, mask = badge()
     h = head()
     x = (SIZE - h.width) // 2
-    y = SIZE - 18 - h.height                      # collar sits near the bottom
+    y = SIZE - 16 - h.height                      # shoulders sit near the bottom
     layer = Image.new('RGBA', (SIZE, SIZE), (0, 0, 0, 0))
     layer.paste(h, (x, y), h)
     canvas = Image.composite(layer, canvas, Image.composite(layer.split()[3], mask, mask))

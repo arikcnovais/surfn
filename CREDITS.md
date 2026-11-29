@@ -29,13 +29,28 @@ O que está no jogo, para os créditos baterem com o que existe:
 
 - 10 capítulos de carreira em 7 mapas (Pool Day, Iceworld, Lagoa, Dust Surf,
   Assault, Templo e Heaven), cada um com sua prova de minigame.
-- 5 capítulos da Lenda contra o Zel, com dificuldade própria e trilha BLACK ROSE.
+- 5 capítulos d'A Lenda contra o Cação, com dificuldade própria e trilha BLACK ROSE.
 - Pós-game livre: vila com NPCs e horários, festas, conquistas, fitas, bônus,
   RELÍQUIAS, modo REMIX e o arquivo escondido do modem dourado.
-- Zel vem de `spritesheets/zel v2 spritesheet.png` (o redesenho com shorts de praia), recortado por
-  `tools/slice_zel.py` em 16 poses e 4 direções; tiles, ondas, props, retratos,
-  ícones e papéis de parede saem dos geradores em `tools/`.
-- O favicon (`assets/favicon.png`) é um recorte da cabeça do Zel feito por
+- O protagonista é o tubarão de `spritesheets/shark protagonist v4
+  spritesheet.png`, recortado por `tools/slice_shark.py` em 8 poses
+  (cruzeiro, carve, boost, ar e queda), com nove colorações tiradas de
+  tubarões reais (branco, tigre, azul, martelo, limão, lixa, baleia, salmão e
+  ponta-branca). Camisa, calça e cabelo são camadas transparentes geradas a
+  partir da arte: 8 camisas, 8 calças e 13 cores de cabelo. A folha é
+  desenhada de perfil, então a direção é o espelhamento horizontal e a
+  animação vem do que a prancha está fazendo, não de um ponto cardeal. Sem
+  personagens licenciados de terceiros.
+  Ondas, props, retratos, ícones e papéis de parede saem dos geradores em
+  `tools/`. O terreno é desenhado proceduralmente em pixels (diamantes
+  isométricos empilhados, paredões de recife, coral e algas) a partir do
+  renderizador de mundo de **Oceanidatic**, também de FloatingSkies, adaptado
+  ao clima de praia do SURFN 2000. O cenário é submerso: a coluna d'água, os
+  feixes de luz, as cáusticas, o recife ao fundo, as algas, as águas-vivas e os
+  cardumes vêm do backdrop de **Oceanidatic** (`js/game/sky.js` e
+  `js/game/sealife.js`), reescrito em `js/surf/underwater.js`. A iluminação
+  dinâmica vem de **Journey to the Skies**.
+- O favicon (`assets/favicon.png`) é um recorte da cabeça do tubarão feito por
   `tools/gen_favicon.py`.
 - O motor é o **Paperwing**, o mini engine do projeto skyblock, com áudio e
   fallback sintetizado próprios.
@@ -49,41 +64,37 @@ O que está no jogo, para os créditos baterem com o que existe:
 
 ## Música / Music
 
+Todas as faixas são instrumentais (sem letra ou com vozes mínimas), no clima de
+bossa nova, surf e lan house brasileira. São CC0 ou CC BY: podem ser usadas e
+monetizadas, com crédito quando a licença pede.
+
 | Faixa | Artista | Ano | Licença | Fonte |
 | --- | --- | --- | --- | --- |
-| **Glorious Morning** | Waterflame | 2007 | [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) | [Newgrounds](https://www.newgrounds.com/audio/listen/91476) |
-| **Jumper** | Waterflame | 2008 | [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) | [Newgrounds](https://www.newgrounds.com/audio/listen/168734) |
-| **Rose at Midnight (BLACK ROSE Ver.)** | NemesisTheory | 2023 (original de 2008) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [Newgrounds](https://www.newgrounds.com/audio/listen/1268622) |
-| **Rose at Nightfall (BLACK ROSE Ver.)** | Legendary x NemesisTheory | 2025 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [Newgrounds](https://www.newgrounds.com/audio/listen/1444286) |
-| **Rose at Twilight (BLACK ROSE Ver.)** | Legendary x NemesisTheory | 2026 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | [Newgrounds](https://www.newgrounds.com/audio/listen/1508320) |
-| **Ricochet Love** | Waterflame | 2009 | [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) | [Newgrounds](https://www.newgrounds.com/audio/listen/233860) |
-| **Chaotic** | Waterflame | 2010 | [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) | [Newgrounds](https://www.newgrounds.com/audio/listen/316681) |
-| **Glorious Morning 2** | Waterflame | 2013 | [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) | [Newgrounds](https://www.newgrounds.com/audio/listen/554504) |
-| **Electroman Adventures** | Waterflame | 2012 | [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) | [Newgrounds](https://www.newgrounds.com/audio/listen/479319) |
-| **Space Pirates** | Waterflame | 2006 | [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) | [Newgrounds](https://www.newgrounds.com/audio/listen/57239) |
-| **Techock** | Waterflame | 2005 | [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) | [Newgrounds](https://www.newgrounds.com/audio/listen/36355) |
-| **The Show** | Waterflame | 2008 | [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) | [Newgrounds](https://www.newgrounds.com/audio/listen/169148) |
-| **Swampland** | Waterflame | 2008 | [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) | [Newgrounds](https://www.newgrounds.com/audio/listen/168396) |
-| **Electronaut** | Aerologic | 2001–2013 | [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/) | [Internet Archive / Toucan Music](https://archive.org/details/toulp6) |
+| **Mad Bossa** | Spring Spring (Julie Damsgaard) | 2021 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [OpenGameArt](https://opengameart.org/content/mad-bossa) |
+| **Along the Way** | congusbongus | 2023 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [OpenGameArt](https://opengameart.org/content/along-the-way) |
+| **Happy Ukelele Island Surfing Theme** | Tarush Singhal | 2022 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [OpenGameArt](https://opengameart.org/content/happy-ukelele-island-surfing-theme) |
+| **Funky House** | Of Far Different Nature | 2019 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [OpenGameArt](https://opengameart.org/content/funky-house) |
+| **Bossa Nova** | migfus20 | 2021 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [OpenGameArt](https://opengameart.org/content/bossa-nova-0) |
 
-Waterflame also publishes blanket permission for free, non-commercial use with
-credit and a link back: <https://www.waterflame.com/contact-info>. The tracks
-above are used unmodified under the Newgrounds CC BY-NC-SA 3.0 terms and that
-permission. They are **not** cleared for a monetized or commercial release; if
-this project is ever sold or monetized, replace them or obtain a license from
-the artists first. The tracks remain under their own license; the game does not
-claim ownership of them.
+Créditos exigidos pelas licenças CC BY:
 
-NemesisTheory's "Rose at Midnight (BLACK ROSE Ver.)" is the 2023 re-recording of
-the 2008 original and is published under CC BY 3.0 (attribution only).
+- **Along the Way** — congusbongus, licenciado sob
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  Fonte: <https://opengameart.org/content/along-the-way>.
+- **Bossa Nova** — migfus20, licenciado sob
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  Fonte: <https://opengameart.org/content/bossa-nova-0>.
 
-"Rose at Nightfall" and "Rose at Twilight" use the 2025/2026 **BLACK ROSE Ver.**
-recordings, which are CC-licensed. The 2008 originals on Newgrounds are **not**
-included because their licensing terms require contacting the artist first.
+As faixas CC0 (Mad Bossa, Happy Ukelele Island Surfing Theme, Funky House) são
+dedicadas ao domínio público; o crédito acima é cortesia, não obrigação.
 
-`audio/manifest.json` groups the music into small per-theme playlists. The game
-plays through the list and advances to the next track when a song ends, instead
-of looping one file forever. The synthesized fallback remains available.
+As antigas faixas do Waterflame, NemesisTheory e Aerologic foram retiradas do
+jogo e não entram mais no build. Os arquivos continuam em `audio/music/` apenas
+como histórico local e podem ser apagados sem afetar o jogo.
+
+`audio/manifest.json` agrupa a trilha em playlists pequenas por tema. O jogo
+toca a lista e avança para a próxima faixa quando a música termina, em vez de
+repetir um arquivo para sempre. O fallback sintetizado continua disponível.
 
 ## Efeitos / Sound effects
 

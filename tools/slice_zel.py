@@ -317,7 +317,12 @@ def build():
                 ss = min(1.0, ss * sat)
                 ll = min(0.94, ll * val * darken)
                 rr, gg, bb = colorsys.hls_to_rgb(hh, ll, ss)
-                op[x, y] = (int(rr * 255), int(gg * 255), int(bb * 255), a)
+                # keep half of the original fur so a rival reads as another
+                # palette of Zel, not as a brand-new neon creature
+                keep = 0.5
+                op[x, y] = (int((rr * 255) * (1 - keep) + r * keep),
+                            int((gg * 255) * (1 - keep) + g * keep),
+                            int((bb * 255) * (1 - keep) + b * keep), a)
         return out
 
     tint(268, 1.15, 1.02).save("assets/zel_roxo.png")

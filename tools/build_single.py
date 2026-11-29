@@ -178,11 +178,29 @@ def inline_css_urls(css):
     return re.sub(r'url\((["\']?)([^)"\']+)\1\)', repl, css)
 
 
+# The protagonist now ships from the Shark V3 atlas (assets/shark_*.png). The
+# old wolf atlas and the husky surfer atlas stay on disk for the wallpaper
+# generator but are no longer part of the game, so they are not embedded.
+LEGACY_ASSETS = {
+    'assets/zel_atlas.png', 'assets/zel.json', 'assets/zel_roxo.png',
+    'assets/zel_verde.png', 'assets/zel_dourado.png', 'assets/zel_sombra.png',
+    'assets/surfer_atlas.png', 'assets/surfer_husky.png', 'assets/surfer_arctic.png',
+    'assets/surfer_timber.png', 'assets/surfer_silver.png', 'assets/surfer_sand.png',
+    'assets/surfer_black.png', 'assets/surfer_slate.png', 'assets/surfer_cream.png',
+    'assets/surfer.json',
+    # Terrain is painted procedurally now (Oceanidatic renderer); the Journey
+    # atlas only remains on disk for the legacy Java port.
+    'assets/journey.png', 'assets/journey.json',
+}
+
+
 def walk_assets():
     out = []
     for base, _dirs, files in os.walk(os.path.join(ROOT, 'assets')):
         for name in sorted(files):
             full = os.path.relpath(os.path.join(base, name), ROOT)
+            if module_id(full) in LEGACY_ASSETS:
+                continue
             if os.path.splitext(name)[1].lower() in ('.png', '.jpg', '.json'):
                 out.append(module_id(full))
     return sorted(out)

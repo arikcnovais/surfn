@@ -3,6 +3,8 @@
    snow, gulls and the cinematic title screen waves.
    ========================================================================= */
 import { VIEW, clamp, rand, lerp } from '../engine/core.js';
+import { paletteFor } from './terrain.js';
+import { Underwater } from './underwater.js';
 
 const WEATHER = {
   sun: { waves: 1, rain: 0, snow: 0, gloom: 0, bolts: 0 },
@@ -28,6 +30,9 @@ export class Sea {
     this.spray = [];
     this.shimmer = [];
     this.density = 1;
+    // The camera is underwater now: Oceanidatic's water column replaces the
+    // sky, sun and surface bands with shafts, caustics, reef and marine life.
+    this.under = new Underwater();
     this.rebuild();
   }
 
@@ -91,16 +96,19 @@ export class Sea {
 
   update(dt, weather) {
     this.t += dt;
+    this.under.update(dt);
     if (weather) this.setWeather(weather);
     const c = this.cfg;
+    // underwater there is no rain: the streaks are suspended silt, sinking
+    // slowly enough to read as water, not weather
     for (const d of this.rain) {
-      d.y += d.s * dt;
-      d.x -= d.s * 0.22 * dt;
+      d.y += d.s * 0.12 * dt;
+      d.x -= d.s * 0.05 * dt;
       if (d.y > VIEW.H + 12) { d.y = -12; d.x = rand(0, VIEW.W + 120); }
       if (d.x < -12) d.x = VIEW.W + 12;
     }
     for (const d of this.snow) {
-      d.y += d.s * dt;
+      d.y += d.s * 0.5 * dt;
       d.x += Math.sin(this.t * 1.4 + d.r * 3) * 9 * dt;
       if (d.y > VIEW.H + 6) { d.y = -6; d.x = rand(0, VIEW.W); }
     }
@@ -126,48 +134,31 @@ export class Sea {
       p.t += dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.vy += 120 * dt;
+      p.vy += (p.rise ? -26 : 120) * dt;
+      if (p.rise) p.x += Math.sin(p.t * 6 + (p.sway || 0)) * 8 * dt;
       if (p.t > p.life) this.spray.splice(i, 1);
     }
   }
 
+  /* A board carving underwater throws bubbles, not droplets, so the burst
+     rises and slows instead of falling back down. */
   splash(x, y, n = 5) {
     for (let i = 0; i < n; i++) {
       this.spray.push({
-        x, y, vx: rand(-40, 40), vy: rand(-90, -20), t: 0,
-        life: rand(0.3, 0.7), col: Math.random() < 0.5 ? '#c9eef7' : '#8fd3e8',
+        x, y, vx: rand(-26, 26), vy: rand(-46, -10), t: 0, rise: true, sway: rand(0, 6.28),
+        life: rand(0.45, 1.0), col: Math.random() < 0.5 ? '#e6feff' : '#9fe6f2',
       });
     }
   }
 
   /* ------------------------------------------------------------- background */
   drawBackdrop(ctx, theme, opts = {}) {
-    const sky = theme?.sky || ['#2b6f9e', '#8fd3e8'];
-    const g = ctx.createLinearGradient(0, 0, 0, VIEW.H);
-    g.addColorStop(0, sky[0]);
-    g.addColorStop(0.55, sky[1]);
-    g.addColorStop(1, theme?.deep || '#1d5f88');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, VIEW.W, VIEW.H);
-
-    // sun / moon
-    const isNight = this.weather === 'night' || this.weather === 'glitch';
-    ctx.globalAlpha = 0.55;
-    ctx.fillStyle = isNight ? '#e8ecff' : '#fff3c4';
-    ctx.beginPath();
-    ctx.arc(VIEW.W - 104, 62, isNight ? 18 : 26, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
-
-    // skyline of slow swells on the horizon
-    this.waveBand(ctx, 150, 10, 170, this.t * 0.22, 'rgba(255,255,255,0.10)', 0.6);
-    this.waveBand(ctx, 182, 16, 230, this.t * 0.34, 'rgba(255,255,255,0.09)', 0.5);
+    this.under.drawBack(ctx, theme, { cam: opts.cam, weather: this.weather });
+    // storm gloom is thicker underwater: the light never reaches the reef
     if (this.cfg.gloom) {
-      ctx.fillStyle = `rgba(12,20,40,${this.cfg.gloom * 0.5})`;
+      ctx.fillStyle = `rgba(6,22,34,${(this.cfg.gloom * 0.45).toFixed(3)})`;
       ctx.fillRect(0, 0, VIEW.W, VIEW.H);
     }
-    if (opts.foreground === false) return;
-    this.waveBand(ctx, VIEW.H - 40, 22, 260, this.t * 0.7, 'rgba(28,96,140,0.25)', 0.5);
   }
 
   waveBand(ctx, y, amp, wavelength, phase, color, alpha = 1) {
@@ -189,76 +180,10 @@ export class Sea {
 
   /* ------------------------------------------------------- title / menu art */
   drawCinematic(ctx, theme, t = this.t) {
-    const sky = theme?.sky || ['#2b6f9e', '#8fd3e8'];
-    const g = ctx.createLinearGradient(0, 0, 0, VIEW.H);
-    g.addColorStop(0, sky[0]);
-    g.addColorStop(0.46, sky[1]);
-    g.addColorStop(0.62, '#4fa6c8');
-    g.addColorStop(1, theme?.deep || '#1d5f88');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, VIEW.W, VIEW.H);
-
-    // sun + glare
-    ctx.globalAlpha = 0.7;
-    ctx.fillStyle = this.weather === 'night' ? '#e8ecff' : '#fff3c4';
-    ctx.beginPath(); ctx.arc(468, 74, 34, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 0.15;
-    ctx.beginPath(); ctx.arc(468, 74, 52, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 1;
-
-    // big layered waves, back to front
-    this.crest(ctx, 132, 12, 210, t * 0.25, '#5fbedd', 'rgba(255,255,255,0.25)');
-    this.crest(ctx, 176, 18, 260, t * 0.38, '#3f9fc8', 'rgba(255,255,255,0.38)');
-    this.crest(ctx, 222, 24, 320, t * 0.55, '#2f83b0', 'rgba(255,255,255,0.42)');
-
-    // the huge hero wave
-    ctx.save();
-    const base = 332 + Math.sin(t * 0.8) * 5;
-    ctx.beginPath();
-    ctx.moveTo(-20, VIEW.H + 20);
-    ctx.lineTo(-20, base);
-    for (let x = -20; x <= VIEW.W + 20; x += 12) {
-      const k = clamp((x - 250) / 260, -1, 1);
-      const yy = base - 40 - Math.cos(k * 1.35) * 46 - Math.sin(x / 90 + t * 0.9) * 7;
-      ctx.lineTo(x, yy);
-    }
-    ctx.lineTo(VIEW.W + 20, VIEW.H + 20);
-    ctx.closePath();
-    const wg = ctx.createLinearGradient(0, 230, 0, 360);
-    wg.addColorStop(0, '#2a7ea8');
-    wg.addColorStop(1, '#134b74');
-    ctx.fillStyle = wg;
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(233,250,255,0.75)';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    ctx.restore();
-
-    // foam flecks + foreground spray
-    for (let i = 0; i < 40; i++) {
-      const px = ((i * 97 + t * 24) % (VIEW.W + 50)) - 25;
-      const py = 300 + Math.sin(i * 1.7 + t) * 22;
-      ctx.globalAlpha = 0.25 + (i % 3) * 0.2;
-      ctx.fillStyle = '#eafaff';
-      ctx.fillRect(Math.round(px), Math.round(py), (i % 3) + 1, (i % 2) + 1);
-    }
-    ctx.globalAlpha = 1;
-
-    // gull silhouettes
-    for (const gl of this.gulls) {
-      if (gl.y > 150) continue;
-      const flap = Math.sin(t * 4 + gl.ph) > 0;
-      ctx.strokeStyle = 'rgba(24,40,60,0.55)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(gl.x - 5, gl.y);
-      ctx.lineTo(gl.x, gl.y + (flap ? -3 : 2));
-      ctx.lineTo(gl.x + 5, gl.y);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(gl.x + 1, gl.y);
-      ctx.lineTo(gl.x, gl.y + (flap ? -3 : 2));
-      ctx.stroke();
+    this.under.drawCinematic(ctx, theme, t);
+    if (this.cfg.gloom) {
+      ctx.fillStyle = `rgba(6,22,34,${(this.cfg.gloom * 0.4).toFixed(3)})`;
+      ctx.fillRect(0, 0, VIEW.W, VIEW.H);
     }
   }
 
@@ -283,27 +208,29 @@ export class Sea {
   drawWeather(ctx, theme) {
     const c = this.cfg;
     if (c.rain) {
-      ctx.globalAlpha = 0.55;
-      ctx.strokeStyle = '#b6d9ef';
+      ctx.globalAlpha = 0.26;
+      ctx.strokeStyle = '#a9d8dc';
       ctx.lineWidth = 1;
       for (const d of this.rain) {
         ctx.beginPath();
         ctx.moveTo(d.x, d.y);
-        ctx.lineTo(d.x - d.l * 0.4, d.y + d.l);
+        ctx.lineTo(d.x - d.l * 0.2, d.y + d.l * 0.6);
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
     }
     if (c.snow) {
-      ctx.globalAlpha = 0.8;
+      ctx.globalAlpha = 0.55;
       for (const d of this.snow) {
         ctx.fillStyle = d.r > 1.3 ? '#ffffff' : '#dbeaf6';
         ctx.fillRect(Math.round(d.x), Math.round(d.y), Math.ceil(d.r), Math.ceil(d.r));
       }
       ctx.globalAlpha = 1;
     }
+    // bubbles, kelp and the caustic net ride in front of the world
+    this.under.drawFront(ctx, theme, { weather: this.weather });
     if (this.flash > 0) {
-      ctx.fillStyle = `rgba(240,250,255,${this.flash * 0.5})`;
+      ctx.fillStyle = `rgba(200,240,255,${this.flash * 0.45})`;
       ctx.fillRect(0, 0, VIEW.W, VIEW.H);
     }
     for (const p of this.spray) {

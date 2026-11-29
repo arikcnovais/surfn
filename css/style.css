@@ -66,6 +66,9 @@ canvas#game {
   background: transparent;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+  /* Vibrant grade: the atlases are hand-painted, so a small sat/contrast
+     lift makes the reef, foam and coats pop without washing out the UI. */
+  filter: saturate(1.16) contrast(1.04) brightness(1.02);
   cursor: crosshair;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;

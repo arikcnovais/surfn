@@ -1,0 +1,181 @@
+{
+ "image": "surfer_atlas.png",
+ "cellW": 270,
+ "cellH": 302,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 270,
+   "h": 302,
+   "ax": 134,
+   "ay": 286
+  },
+  {
+   "x": 270,
+   "y": 0,
+   "w": 270,
+   "h": 302,
+   "ax": 134,
+   "ay": 286
+  },
+  {
+   "x": 540,
+   "y": 0,
+   "w": 270,
+   "h": 302,
+   "ax": 134,
+   "ay": 286
+  },
+  {
+   "x": 810,
+   "y": 0,
+   "w": 270,
+   "h": 302,
+   "ax": 134,
+   "ay": 286
+  },
+  {
+   "x": 0,
+   "y": 302,
+   "w": 270,
+   "h": 302,
+   "ax": 134,
+   "ay": 286
+  },
+  {
+   "x": 270,
+   "y": 302,
+   "w": 270,
+   "h": 302,
+   "ax": 134,
+   "ay": 286
+  },
+  {
+   "x": 540,
+   "y": 302,
+   "w": 270,
+   "h": 302,
+   "ax": 134,
+   "ay": 286
+  },
+  {
+   "x": 810,
+   "y": 302,
+   "w": 270,
+   "h": 302,
+   "ax": 134,
+   "ay": 286
+  },
+  {
+   "x": 0,
+   "y": 604,
+   "w": 270,
+   "h": 302,
+   "ax": 134,
+   "ay": 286
+  },
+  {
+   "x": 270,
+   "y": 604,
+   "w": 270,
+   "h": 302,
+   "ax": 134,
+   "ay": 286
+  },
+  {
+   "x": 540,
+   "y": 604,
+   "w": 270,
+   "h": 302,
+   "ax": 134,
+   "ay": 286
+  },
+  {
+   "x": 810,
+   "y": 604,
+   "w": 270,
+   "h": 302,
+   "ax": 134,
+   "ay": 286
+  },
+  {
+   "x": 0,
+   "y": 906,
+   "w": 270,
+   "h": 302,
+   "ax": 134,
+   "ay": 286
+  },
+  {
+   "x": 270,
+   "y": 906,
+   "w": 270,
+   "h": 302,
+   "ax": 134,
+   "ay": 286
+  },
+  {
+   "x": 540,
+   "y": 906,
+   "w": 270,
+   "h": 302,
+   "ax": 134,
+   "ay": 286
+  },
+  {
+   "x": 810,
+   "y": 906,
+   "w": 270,
+   "h": 302,
+   "ax": 134,
+   "ay": 286
+  }
+ ],
+ "anims": {
+  "up": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "down": [
+   4,
+   5,
+   6,
+   7
+  ],
+  "left": [
+   8,
+   9,
+   10,
+   11
+  ],
+  "right": [
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "variants": {
+  "zel": "surfer_husky.png",
+  "gelo": "surfer_arctic.png",
+  "roxo": "surfer_timber.png",
+  "verde": "surfer_silver.png",
+  "dourado": "surfer_sand.png",
+  "sombra": "surfer_black.png",
+  "azul": "surfer_slate.png",
+  "rosa": "surfer_cream.png"
+ },
+ "coats": {
+  "husky": "surfer_husky.png",
+  "arctic": "surfer_arctic.png",
+  "timber": "surfer_timber.png",
+  "silver": "surfer_silver.png",
+  "sand": "surfer_sand.png",
+  "black": "surfer_black.png",
+  "slate": "surfer_slate.png",
+  "cream": "surfer_cream.png"
+ }
+}

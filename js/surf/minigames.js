@@ -1,7 +1,7 @@
 /* =========================================================================
    MINIGAMES — the lan house arcade, in Counter-Strike 1.6 menu drag.
    Every frame is drawn with the game's own atlas: skyblock panels, iso floor
-   tiles, the surf deck/ramp/gate sprites, Habbofont props and the Zel sprite.
+   tiles, the surf deck/ramp/gate sprites, procedural pixel terrain and the shark sprite.
    Five classics of the golden internet era: kite fighting (pipa), the CS
    1.6/Source/GO surf ramp, snake, minesweeper and breakout.
    ========================================================================= */
@@ -281,13 +281,22 @@ export class Minigames {
     g.addColorStop(1, '#061020');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, VIEW.W, VIEW.H);
-    // slow clouds from the skyblock atlas, washed out behind the panel
-    for (let k = 0; k < 4; k++) {
-      const name = ['cloud_big0', 'cloud_mid0', 'cloud_small0', 'cloud_big1'][k];
-      const w = 150 + k * 40;
-      const x = ((k * 211 + this.t * (4 + k * 2)) % (VIEW.W + w)) - w / 2;
-      this.art.drawAtlas(ctx, name, x, 40 + k * 54, { anchor: 'center', alpha: 0.10 });
+    // The arcade sits in the same water column as the rest of the game, so the
+    // menu backdrop is the underwater scene rather than clouds.
+    const under = this.game?.sea?.under;
+    const theme = this.game?.titleTheme;
+    if (under && theme) {
+      under.drawBack(ctx, theme, { cam: { x: 0, y: 0 }, weather: 'sun' });
     }
+    // drifting plankton over the panel shadow
+    for (let i = 0; i < 26; i++) {
+      const x = (i * 97 + this.t * (5 + (i % 4) * 3)) % VIEW.W;
+      const y = 30 + ((i * 53 + this.t * 9) % (VIEW.H - 40));
+      ctx.globalAlpha = 0.14 + 0.12 * Math.sin(this.t * 2 + i);
+      ctx.fillStyle = '#c7fff2';
+      ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+    }
+    ctx.globalAlpha = 1;
   }
 
   drawMenu(ctx) {
@@ -383,9 +392,9 @@ export class Minigames {
       art.drawAtlas(ctx, 'cloud_small0', x + 210, y + 24, { anchor: 'center', alpha: 0.6 });
       art.drawAtlas(ctx, 'farisle0', x + 268, y + 78, { anchor: 'bottom', alpha: 0.5 });
       for (let k = 0; k < 7; k++) {
-        art.drawIsoTile(ctx, k % 2 ? 'stone' : 'cork', x + 12 + k * 46, y + 76);
+        art.drawGroundTile(ctx, k % 2 ? 'stone' : 'cork', x + 12 + k * 46, y + 76);
       }
-      art.drawZel(ctx, x + 54, y + 92, 'down', this.t * 5, 'zel', { scale: 0.11 });
+      art.drawSurfer(ctx, x + 54, y + 92, 'down', this.t * 5, 'branco', { scale: 0.20 });
       art.drawAny(ctx, 'lantern', x + 22, y + 88, { scale: 0.6 });
       art.drawAny(ctx, 'chair', x + 250, y + 92, { scale: 0.7 });
       ctx.strokeStyle = 'rgba(251,238,200,0.6)';
@@ -405,7 +414,7 @@ export class Minigames {
         art.drawSurf(ctx, 'deck' + (k % 4), x + 30 + k * 34, y + 30 + k * 8, { anchor: 'center' });
       }
       art.drawSurf(ctx, 'rail', x + 24, y + 36, { anchor: 'center', scale: 0.9 });
-      art.drawZel(ctx, x + 112, y + 58, 'down', this.t * 6, 'zel', { scale: 0.11, rot: 0.14 });
+      art.drawSurfer(ctx, x + 112, y + 58, 'down', this.t * 6, 'branco', { scale: 0.20, rot: 0.14 });
       art.drawSurf(ctx, 'gate', x + 286, y + 74, { anchor: 'center', scale: 0.7 });
       art.drawSurf(ctx, 'buoy_yel', x + 246, y + 86, { anchor: 'center', scale: 0.5 });
     } else if (id === 'cobra') {
@@ -413,11 +422,11 @@ export class Minigames {
         for (let gx = 0; gx <= d && gx < 5; gx++) {
           const gy = d - gx;
           if (gy > 4) continue;
-          art.drawIsoTile(ctx, 'grass', cx - 120 + (gx - gy) * 24, y + 26 + (gx + gy) * 12);
+          art.drawGroundTile(ctx, 'grass', cx - 120 + (gx - gy) * 24, y + 26 + (gx + gy) * 12);
         }
       }
-      art.drawIsoTile(ctx, 'pool', cx - 120 + 24, y + 74);
-      art.drawIsoTile(ctx, 'ice', cx - 120, y + 86);
+      art.drawGroundTile(ctx, 'pool', cx - 120 + 24, y + 74);
+      art.drawGroundTile(ctx, 'ice', cx - 120, y + 86);
       art.drawAtlas(ctx, 'ic_berry', cx + 24, y + 60, { anchor: 'center' });
       art.drawAtlas(ctx, 'ic_berry', cx + 72, y + 80, { anchor: 'center' });
     } else if (id === 'campo') {
@@ -700,7 +709,7 @@ export class Minigames {
 
     // the laje: iso floor tiles from the atlas, then the building below
     for (let x = PF.x - 24; x < PF.x + PF.w + 24; x += 48) {
-      art.drawIsoTile(ctx, 'stone', x, s.ground);
+      art.drawGroundTile(ctx, 'stone', x, s.ground);
     }
     ctx.fillStyle = '#121a2a';
     ctx.fillRect(PF.x - 8, s.ground + 12, PF.w + 16, PF.h);
@@ -714,7 +723,7 @@ export class Minigames {
     art.drawAny(ctx, 'lantern', PF.x + PF.w - 34, s.ground + 6, { scale: 0.7 });
     art.drawAny(ctx, 'chair', PF.x + 26, s.ground + 8, { scale: 0.8 });
     art.drawAny(ctx, 'umbrella', PF.x + PF.w - 108, s.ground + 12, { scale: 0.75 });
-    art.drawZel(ctx, s.ax, s.ground + 14, 'down', s.t * 4, 'zel', { scale: 0.12 });
+    art.drawSurfer(ctx, s.ax, s.ground + 14, 'down', s.t * 4, 'branco', { scale: 0.22 });
 
     for (const r of s.rivals) {
       if (!r.alive) continue;
@@ -898,8 +907,8 @@ export class Minigames {
     const s1 = this.surfSurface(s.x + 6);
     const s0 = this.surfSurface(s.x - 6);
     const tilt = s1 != null && s0 != null ? Math.atan((s1 - s0) / 12) * 0.35 : 0;
-    art.drawZel(ctx, px, py + 4, 'down', s.t * 9, 'zel', {
-      scale: 0.14, rot: s.onRamp ? tilt : -0.12,
+    art.drawSurfer(ctx, px, py + 4, 'down', s.t * 9, 'branco', {
+      scale: 0.25, rot: s.onRamp ? tilt : -0.12,
     });
 
     // progress
@@ -1007,13 +1016,13 @@ export class Minigames {
         const y = d - x;
         if (y < 0 || y >= s.rows) continue;
         const p = this.cobraCell(s, x, y);
-        art.drawIsoTile(ctx, 'grass', p.x, p.y);
+        art.drawGroundTile(ctx, 'grass', p.x, p.y);
       }
     }
     // snake body as pool tiles, head as ice
     for (let k = s.snake.length - 1; k >= 0; k--) {
       const p = this.cobraCell(s, s.snake[k].x, s.snake[k].y);
-      art.drawIsoTile(ctx, k === 0 ? 'ice' : 'pool', p.x, p.y);
+      art.drawGroundTile(ctx, k === 0 ? 'ice' : 'pool', p.x, p.y);
     }
     const fp = this.cobraCell(s, s.food.x, s.food.y);
     const bob = Math.sin(s.t * 4) * 2;
@@ -1022,8 +1031,8 @@ export class Minigames {
     });
 
     // a couple of palms to make it feel like the archipelago
-    art.drawHabboProp(ctx, 'palm', s.ox - 26, s.oy + 40, { scale: 0.3 });
-    art.drawHabboProp(ctx, 'palm', s.ox + (s.cols + 1) * 24, s.oy + (s.rows - 1) * 12, { scale: 0.24 });
+    art.drawPalm(ctx, s.ox - 26, s.oy + 40, { scale: 0.46, theme: 'pool' });
+    art.drawPalm(ctx, s.ox + (s.cols + 1) * 24, s.oy + (s.rows - 1) * 12, { scale: 0.38, theme: 'pool' });
 
     drawText(ctx, `${s.score}/${s.need}`, PF.x + 14, PF.y + 24, {
       size: 8, color: C.gold, shadow: C.ink,

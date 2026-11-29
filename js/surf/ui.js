@@ -7,14 +7,20 @@ import { VIEW, clamp, drawText, isoX, isoY, textSize, UI_FONT } from '../engine/
 import { t } from '../engine/i18n.js';
 import { CAST, RELICS, RELIC_ORDER, RANKS, CHAPTERS, POSTGAME_HEATS, NEWS,
   CREDITS, TICKER_TIPS, LEGEND_CHAPTERS, HANGOUTS, ISLANDS, WORLD_QUESTS,
-  HOLIDAYS, TAPES, ACHIEVEMENTS, EVENTS, BONUS_STAGES } from './story.js';
+  HOLIDAYS, TAPES, ACHIEVEMENTS, EVENTS, BONUS_STAGES,
+  CREW_ORDER, CREW_TALKS, TIDE_HINT } from './story.js';
 import { MAP_ORDER, MAP_META, THEMES, getMap } from './maps.js';
 import { RIVAL_TINT } from './rider.js';
+import { SURFER_SKINS, HAIR_COLORS, SHIRT_COLORS, PANTS_COLORS, BOARD_STYLES } from './art.js';
+
+/* Pause menu order, shared with game.js so the cursor and the buttons never
+   drift apart. */
+export const PAUSE_ITEMS = ['pause:resume', 'pause:guide', 'pause:restart', 'pause:quit'];
 
 const C = {
-  cream: '#fbeec8', gold: '#ffe066', blue: '#8fd3e8', dim: '#9aa2b3',
-  green: '#8ecf63', ink: '#1b1728', rose: '#ff8f6b', violet: '#b07cff',
-  white: '#fffbe8', red: '#ff5a5f', orange: '#ff9f4d',
+  cream: '#f7ecc4', gold: '#ffd166', blue: '#7fe0d8', dim: '#a8c4c8',
+  green: '#9adf7a', ink: '#072430', rose: '#ff9a72', violet: '#c9a0ff',
+  white: '#fff6e0', red: '#ff6b6b', orange: '#ffb26b', track: '#07303e',
 };
 
 const FONT = (s, w = 'normal') => `${w} ${textSize(s)}px ${UI_FONT}`;
@@ -58,6 +64,7 @@ export function wrap(ctx, text, maxW, size = 8) {
 
 export class UI {
   constructor(art) {
+    this.playerName = null;
     this.art = art;
     this.t = 0;
     this.rects = [];
@@ -120,9 +127,13 @@ export class UI {
     this.rect(id, x, y, w, h);
     this.panel(ctx, x, y, w, h, opts.alpha ?? 1);
     if (hov) {
-      ctx.fillStyle = 'rgba(143,211,232,0.16)';
+      const hg = ctx.createLinearGradient(0, y, 0, y + h);
+      hg.addColorStop(0, 'rgba(127,224,216,0.20)');
+      hg.addColorStop(1, 'rgba(255,209,102,0.08)');
+      ctx.fillStyle = hg;
       ctx.fillRect(x + 4, y + 4, w - 8, h - 8);
       ctx.strokeStyle = C.gold;
+      ctx.lineWidth = 1;
       ctx.strokeRect(x + 4.5, y + 4.5, w - 9, h - 9);
     }
     drawText(ctx, label, x + w / 2, y + h / 2 - 5, {
@@ -137,15 +148,23 @@ export class UI {
   }
 
   /* --------------------------------------------------------------- dialogue */
+  /* The player named the shark at the start; every old "Cação" line in the
+     story and in the translated dialogue should read that name instead. */
+  playerLabel() { return (this.playerName && this.playerName()) || 'Fang'; }
+
+  localize(text) {
+    return String(text == null ? '' : text).replace(/Cação/g, this.playerLabel());
+  }
+
   say(pages, onDone, onChoice) {
     if (typeof pages === 'string') pages = [{ text: pages }];
     this.dialog = {
       // translate here: the typing animation slices the string by character,
       // so the lookup has to happen while the line is still whole
       pages: pages.map((p) => ({
-        who: p.who || 'zel', text: t(p.text),
+        who: p.who || 'zel', text: this.localize(t(p.text)),
         choices: p.choices
-          ? p.choices.map((c) => ({ ...c, label: t(c.label), reply: t(c.reply) }))
+          ? p.choices.map((c) => ({ ...c, label: this.localize(t(c.label)), reply: this.localize(t(c.reply)) }))
           : null,
         picked: false,
       })),
@@ -386,7 +405,7 @@ export class UI {
     this.panel(ctx, 8, VIEW.H - 46, 196, 38);
     drawText(ctx, 'TURBO', 18, VIEW.H - 40, { size: 5, color: C.blue });
 
-    ctx.fillStyle = '#11203c';
+    ctx.fillStyle = C.track;
     ctx.fillRect(52, VIEW.H - 39, 140, 8);
     const tg = p.turbo / 100;
     const grad = ctx.createLinearGradient(52, 0, 192, 0);
@@ -408,6 +427,23 @@ export class UI {
       size: 7, color: p.combo > 1 ? C.gold : C.dim, align: 'right',
     });
 
+    // flow: the carve meter. Keeping it in the same panel means the HUD still
+    // reads at a glance without adding another stack of widgets.
+    const flow = clamp(p.flow || 0, 0, 1);
+    drawText(ctx, 'FLOW', 18, VIEW.H - 21, {
+      size: 4, color: flow > 0.55 ? C.gold : C.dim,
+    });
+    ctx.fillStyle = C.track;
+    ctx.fillRect(52, VIEW.H - 20, 140, 3);
+    if (flow > 0.01) {
+      const fg = ctx.createLinearGradient(52, 0, 192, 0);
+      fg.addColorStop(0, '#8fd3e8');
+      fg.addColorStop(0.65, C.gold);
+      fg.addColorStop(1, C.rose);
+      ctx.fillStyle = fg;
+      ctx.fillRect(52, VIEW.H - 20, 140 * flow, 3);
+    }
+
     // weather / map tag (the icon follows the measured label width instead of
     // sitting on top of the first letter)
     const mapLabel = fit(ctx, run.map.name.toUpperCase(), 240, 6);
@@ -419,9 +455,42 @@ export class UI {
     this.art.icon(ctx, run.map.weather === 'storm' ? 'storm'
       : run.map.weather === 'night' ? 'water' : 'sun',
     Math.round(VIEW.W / 2 - labelW / 2 - 10), 10, 0.7);
-    drawText(ctx, run.objective, VIEW.W / 2, 20, {
-      size: 7, color: C.cream, align: 'center', shadow: C.ink,
+    // Objective tracker: the win condition, a live bar, and the side
+    // objectives that pay bonus points as they tick off.
+    const ow = Math.min(236, VIEW.W - 420);
+    const ox2 = Math.round((VIEW.W - ow) / 2);
+    const oy = 16;
+    drawText(ctx, fit(ctx, run.objective, ow + 40, 6), VIEW.W / 2, oy, {
+      size: 6, color: goalMet ? C.green : C.cream, align: 'center', shadow: C.ink,
     });
+    const oPct = isPlace
+      ? clamp((goal.value - pos + 1) / Math.max(1, goal.value), 0, 1)
+      : clamp(goalNow / Math.max(1, goal.value), 0, 1);
+    ctx.fillStyle = 'rgba(8,20,36,0.6)';
+    ctx.fillRect(ox2 - 1, oy + 8, ow + 2, 5);
+    ctx.fillStyle = C.track;
+    ctx.fillRect(ox2, oy + 9, ow, 3);
+    ctx.fillStyle = goalMet ? C.green : C.gold;
+    ctx.fillRect(ox2, oy + 9, Math.round(ow * oPct), 3);
+    drawText(ctx, isPlace ? `${pos}º` : `${Math.round(Math.min(goalNow, goal.value))}/${goal.value}`,
+      ox2 + ow + 4, oy + 8, { size: 4, color: goalMet ? C.green : C.dim });
+    if (run.objectives && run.objectives.length) {
+      const parts = run.objectives.map((o) => ({
+        text: `${o.done ? '\u2713' : '\u00b7'} ${o.label} ${Math.min(o.value(), o.target)}/${o.target}`,
+        done: o.done,
+      }));
+      ctx.font = FONT(4);
+      const gap = 12;
+      const widths = parts.map((q) => ctx.measureText(q.text).width);
+      const total = widths.reduce((a, b) => a + b, 0) + gap * (parts.length - 1);
+      let bx2 = Math.round((VIEW.W - total) / 2);
+      for (let k = 0; k < parts.length; k++) {
+        drawText(ctx, parts[k].text, bx2, oy + 14, {
+          size: 4, color: parts[k].done ? C.green : C.dim,
+        });
+        bx2 += widths[k] + gap;
+      }
+    }
 
     // combo meter
     if (p.combo > 1) {
@@ -438,7 +507,7 @@ export class UI {
         align: 'center',
       });
       ctx.restore();
-      ctx.fillStyle = '#11203c';
+      ctx.fillStyle = C.track;
       ctx.fillRect(VIEW.W / 2 - 26, 64, 52, 3);
       ctx.fillStyle = C.gold;
       ctx.fillRect(VIEW.W / 2 - 26, 64, 52 * clamp(p.comboT / 5.5, 0, 1), 3);
@@ -513,7 +582,7 @@ export class UI {
     bars.forEach(([label, v, color], i) => {
       const y = 18 + i * 15;
       drawText(ctx, label, VIEW.W - 156, y, { size: 5, color: C.dim });
-      ctx.fillStyle = '#11203c';
+      ctx.fillStyle = C.track;
       ctx.fillRect(VIEW.W - 104, y - 1, 88, 6);
       ctx.fillStyle = v < 20 ? C.red : color;
       ctx.fillRect(VIEW.W - 104, y - 1, 88 * clamp(v / 100, 0, 1), 6);
@@ -570,11 +639,12 @@ export class UI {
     const who = CAST[shot.who] || CAST.zel;
     ctx.strokeStyle = who.color;
     ctx.strokeRect(18.5, VIEW.H - 67.5, 43, 43);
-    this.art.face(ctx, shot.who, 40, VIEW.H - 46, 40, who.rider);
-    drawText(ctx, who.name.toUpperCase(), 72, VIEW.H - 68, {
+    this.castFace(ctx, game, shot.who, 40, VIEW.H - 46, 40);
+    const whoName = shot.who === 'zel' ? this.playerLabel() : who.name;
+    drawText(ctx, this.localize(whoName).toUpperCase(), 72, VIEW.H - 68, {
       size: 6, color: who.color, shadow: C.ink,
     });
-    const lines = wrap(ctx, shot.text, 500, 8);
+    const lines = wrap(ctx, this.localize(shot.text), 500, 8);
     lines.slice(0, 3).forEach((ln, i) => drawText(ctx, ln, 72, VIEW.H - 55 + i * 11, {
       size: 8, color: C.cream,
     }));
@@ -684,6 +754,17 @@ export class UI {
     ctx.fillRect(Math.round(px), Math.round(py) - 3, 1, 1);
   }
 
+  /** A cast portrait. The player is drawn from the live outfit so dialogue
+      always shows the shark the player actually made, not a default skin. */
+  castFace(ctx, game, who, x, y, size) {
+    if (!who || who === 'zel') {
+      this.art.face(ctx, 'shark', x, y, size,
+        game.skinKey(), game.hairKey(), game.shirtKey(), game.pantsKey());
+      return;
+    }
+    this.art.face(ctx, who, x, y, size, CAST[who]?.rider);
+  }
+
   /* ---------------------------------------------------------------- dialogue */
   drawDialog(ctx, game) {
     const d = this.dialog;
@@ -708,10 +789,11 @@ export class UI {
         ctx.fillRect(box.x + 12, box.y + 20 + (this.t * 60) % 40, 54, 2);
       }
     } else {
-      this.art.face(ctx, page.who, box.x + 39, box.y + 41, 54, who.rider);
+      this.castFace(ctx, game, page.who, box.x + 39, box.y + 41, 54);
     }
 
-    drawText(ctx, who.name.toUpperCase(), box.x + 78, box.y + 8, {
+    const whoName = page.who === 'zel' ? this.playerLabel() : who.name;
+    drawText(ctx, this.localize(whoName).toUpperCase(), box.x + 78, box.y + 8, {
       size: 8, color: who.color, shadow: C.ink,
     });
 
@@ -757,6 +839,23 @@ export class UI {
     // the logo stays readable while the riders do the demo in the middle.
     this.shade(ctx, 0.34);
 
+    // vivid sunrise glow + drifting sparks behind the logo
+    const glow = ctx.createRadialGradient(VIEW.W / 2, 74, 8, VIEW.W / 2, 74, 200);
+    glow.addColorStop(0, 'rgba(255,224,102,0.24)');
+    glow.addColorStop(0.45, 'rgba(255,143,107,0.10)');
+    glow.addColorStop(1, 'rgba(255,143,107,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, VIEW.W, 240);
+    for (let i = 0; i < 18; i++) {
+      const a = this.t * (0.25 + (i % 5) * 0.06) + i * 1.7;
+      const x = (VIEW.W / 2 + Math.cos(a) * (70 + (i % 7) * 26)) % VIEW.W;
+      const y = 40 + Math.sin(a * 1.3 + i) * 58 + (i % 4) * 6;
+      ctx.globalAlpha = 0.14 + (i % 4) * 0.06;
+      ctx.fillStyle = i % 3 === 0 ? C.blue : C.gold;
+      ctx.fillRect(Math.round(x), Math.round(y), 2, 2);
+    }
+    ctx.globalAlpha = 1;
+
     const bob = Math.sin(this.t * 1.3) * 4;
     drawText(ctx, 'SURFN', VIEW.W / 2, 34 + bob, {
       size: 46, color: C.cream, align: 'center', shadow: '#5a2a1c', weight: 'bold',
@@ -768,20 +867,100 @@ export class UI {
       size: 8, color: C.blue, align: 'center', shadow: C.ink,
     });
 
-    const hasSave = game.save.chapters > 0;
+        const hasSave = game.save.chapters > 0;
+    const surfer = game.save.surfer;
+    if (surfer) {
+      drawText(ctx, `SURFISTA: ${surfer.toUpperCase()}`, VIEW.W / 2, 124, {
+        size: 7, color: C.cream, align: 'center', shadow: C.ink,
+      });
+    }
     const blink = Math.sin(this.t * 4) > -0.35;
     if (blink) {
       drawText(ctx, hasSave ? 'PRESSIONE  E  PARA CONTINUAR' : 'PRESSIONE  E  PARA COMEÇAR',
         VIEW.W / 2, 196, {
-        size: 10, color: C.gold, align: 'center', shadow: C.ink,
-      });
+          size: 10, color: C.gold, align: 'center', shadow: C.ink,
+        });
     }
     drawText(ctx, 'ou clique em qualquer lugar', VIEW.W / 2, 212, {
       size: 6, color: 'rgba(251,238,200,0.6)', align: 'center',
     });
+    drawText(ctx, 'N · nome do surfista', VIEW.W / 2, 226, {
+      size: 5, color: 'rgba(143,211,232,0.7)', align: 'center',
+    });
+
+    // current shark showcase, so the new protagonist is on the first screen
+    const px = VIEW.W - 82, py = 132;
+    this.panel(ctx, px - 46, py - 58, 92, 128, 0.55);
+    ctx.strokeStyle = 'rgba(255,224,102,0.5)';
+    ctx.strokeRect(px - 32.5, py - 46.5, 65, 65);
+    this.art.face(ctx, 'shark', px, py - 14, 58, game.skinKey(), game.hairKey(),
+      game.shirtKey(), game.pantsKey());
+    drawText(ctx, game.skinName(), px, py + 24, {
+      size: 5, color: C.gold, align: 'center', shadow: C.ink,
+    });
+    drawText(ctx, `CABELO ${game.hairName()}`, px, py + 36, {
+      size: 4, color: C.blue, align: 'center',
+    });
+    drawText(ctx, 'TUBARÃO · OPÇÕES', px, py + 48, {
+      size: 4, color: C.dim, align: 'center',
+    });
+    // gold rule closes the wordmark
+    ctx.fillStyle = C.gold;
+    ctx.globalAlpha = 0.55;
+    ctx.fillRect(VIEW.W / 2 - 64, 116, 128, 1);
+    ctx.globalAlpha = 1;
     drawText(ctx, '7 mapas · 8 festas · 30 fitas · 22 conquistas · pós-game',
       VIEW.W / 2, VIEW.H - 30, { size: 6, color: 'rgba(231,240,248,0.45)', align: 'center' });
     this.drawTicker(ctx, game);
+  }
+
+  /* --------------------------------------------------------------- name screen
+     First contact asks what to call the protagonist. Canvas input, so the
+     game keeps working from file:// with no form or HTML overlay. */
+  drawName(ctx, game) {
+    this.shade(ctx, 0.44);
+    const w = 404, h = 176;
+    const x = Math.round((VIEW.W - w) / 2), y = Math.round((VIEW.H - h) / 2) - 6;
+    this.panel(ctx, x, y, w, h);
+
+    drawText(ctx, 'NOMEIE SEU SURFISTA', VIEW.W / 2, y + 12, {
+      size: 13, color: C.gold, align: 'center', shadow: C.ink, weight: 'bold',
+    });
+    drawText(ctx, 'NAME YOUR SURFER (PROTAGONIST)', VIEW.W / 2, y + 31, {
+      size: 6, color: C.blue, align: 'center',
+    });
+    drawText(ctx, 'O nome que aparece no placar, no perfil e no pódio.',
+      VIEW.W / 2, y + 42, { size: 5, color: C.dim, align: 'center' });
+
+    // portrait: the new protagonist drawn straight from the game atlas
+    const px = x + 58, py = y + 116;
+    ctx.strokeStyle = C.gold;
+    ctx.strokeRect(px - 31.5, py - 59.5, 63, 63);
+    this.art.face(ctx, 'shark', px, py - 26, 58, game.skinKey(), game.hairKey(),
+      game.shirtKey(), game.pantsKey());
+
+    const fx = x + 100, fy = y + 58, fw = w - 122, fh = 32;
+    ctx.fillStyle = C.track;
+    ctx.fillRect(fx, fy, fw, fh);
+    ctx.strokeStyle = 'rgba(143,211,232,0.6)';
+    ctx.strokeRect(fx + 0.5, fy + 0.5, fw - 1, fh - 1);
+    const name = game.nameBuf || '';
+    const cursor = Math.sin(this.t * 6) > 0 ? '_' : ' ';
+    const shown = name || 'Cação';
+    drawText(ctx, shown, fx + 10, fy + 8, {
+      size: 15, color: name ? C.cream : 'rgba(154,162,179,0.5)',
+    });
+    ctx.font = FONT(15);
+    const shownW = ctx.measureText(shown).width;
+    drawText(ctx, cursor, fx + 10 + shownW, fy + 8, { size: 15, color: C.gold });
+    drawText(ctx, `${Array.from(name).length}/16`, fx + fw - 8, fy + 10, {
+      size: 5, color: C.dim, align: 'right',
+    });
+
+    drawText(ctx, 'ENTER joga · ESC usa Cação · BACKSPACE apaga',
+      VIEW.W / 2, y + h - 24, { size: 6, color: C.gold, align: 'center' });
+    drawText(ctx, 'maiúsculas, minúsculas, acentos e espaço valem',
+      VIEW.W / 2, y + h - 12, { size: 4, color: 'rgba(200,214,230,0.5)', align: 'center' });
   }
 
   /* --------------------------------------------------------- seasonal weather */
@@ -918,17 +1097,18 @@ export class UI {
     });
 
     const items = [
-      { id: 'career', label: 'HISTÓRIA / CARREIRA', sub: 'a jornada do Zel', color: C.gold },
+      { id: 'career', label: 'HISTÓRIA / CARREIRA', sub: 'From nothing to hero', color: C.gold },
+      { id: 'crew', label: 'LAN HOUSE · CREW', sub: `${(game.save.talks || []).length}/${CREW_TALKS.length} conversas · maré ${game.tide()}`, color: C.orange },
       { id: 'world', label: 'ARQUIPÉLAGO 2000', sub: game.save.chapters >= 1 || game.save.postgame ? 'modo livre entre as ilhas' : 'termine o capítulo 1', color: C.violet },
       { id: 'comp', label: 'COMPETITIVO', sub: 'bate e volta no pool day', color: C.blue },
       { id: 'minigames', label: 'MINIGAMES', sub: 'o fliperama da lan house', color: '#cfc9a8' },
-      { id: 'post', label: 'PÓS-GAME: A LENDA ZEL', sub: game.save.postgame ? 'lenda + rolês + liga' : 'vença a história', color: C.violet },
+      { id: 'post', label: 'PÓS-GAME: A LENDA', sub: game.save.postgame ? 'lenda + rolês + liga' : 'vença a história', color: C.violet },
       { id: 'life', label: 'VILA 2000 · MODO VIDA', sub: game.save.postgame ? 'rotina, NPCs, comida e sono' : 'termine o capítulo 10', color: C.orange },
       { id: 'bonus', label: 'BÔNUS & ARQUIVO', sub: 'fases bônus, modems e segredos', color: C.green },
       { id: 'remix', label: 'REMIX 2000', sub: 'liga, desliga e joga do seu jeito', color: C.rose },
       { id: 'options', label: 'OPÇÕES', sub: 'som, CRT, tela', color: C.dim },
     ];
-    const bx = 20, by = 55, bw = 236, bh = 29, step = 30;
+    const bx = 20, by = 51, bw = 236, bh = 25, step = 26.5;
     items.forEach((it, i) => {
       const y = by + i * step;
       const sel = i === game.menuIndex;
@@ -981,7 +1161,8 @@ export class UI {
           ctx.fillStyle = RIVAL_TINT[r.variant] || C.rose;
           ctx.fillRect(cx + 34, y + 1, 3, 5);
         }
-        const name = r === live.player ? 'ZEL (VOCÊ)' : r.name.toUpperCase();
+        const name = r === live.player
+          ? `${game.surferName().toUpperCase()} (VOCÊ)` : r.name.toUpperCase();
         drawText(ctx, fit(ctx, name, 78, 5), cx + 41, y, {
           size: 5, color: r === live.player ? C.gold : C.cream,
         });
@@ -995,22 +1176,26 @@ export class UI {
     const cy = 200, cw = 168, ch = 118;
     this.panel(ctx, cx, cy, cw, ch);
     drawText(ctx, 'PERFIL DO ATLETA', cx + 10, cy + 7, { size: 6, color: C.gold });
-    drawText(ctx, game.rankName(), cx + 10, cy + 19, { size: 8, color: C.cream });
+    drawText(ctx, fit(ctx, game.surferName().toUpperCase(), cw - 20, 9),
+      cx + 10, cy + 17, { size: 9, color: C.cream, shadow: C.ink });
+    drawText(ctx, fit(ctx, game.rankName(), cw - 74, 5), cx + 10, cy + 29, {
+      size: 5, color: C.blue,
+    });
     drawText(ctx, `XP ${game.save.xp}`, cx + cw - 10, cy + 20, {
       size: 6, color: C.blue, align: 'right',
     });
-    ctx.fillStyle = '#11203c';
-    ctx.fillRect(cx + 10, cy + 31, cw - 20, 5);
+    ctx.fillStyle = C.track;
+    ctx.fillRect(cx + 10, cy + 38, cw - 20, 5);
     ctx.fillStyle = C.gold;
-    ctx.fillRect(cx + 10, cy + 31, (cw - 20) * game.rankProgress(), 5);
+    ctx.fillRect(cx + 10, cy + 38, (cw - 20) * game.rankProgress(), 5);
     const rows = [
       ['CAPÍTULOS', `${Math.min(game.save.chapters, CHAPTERS.length)}/${CHAPTERS.length}`],
-      ['MILESTONES', `${game.save.milestones || 0}`],
-      ['MELHOR COMBO', `x${game.save.bestCombo || 0}`],
+      ['MARÉ', `${game.tide()}`],
       ['RELÍQUIAS', `${game.save.relics.length}/${RELIC_ORDER.length}`],
+      ['SEGREDOS', `${game.save.eggs.length}`],
     ];
     rows.forEach(([k, v], i) => {
-      const y = cy + 44 + i * 13;
+      const y = cy + 49 + i * 12;
       drawText(ctx, k, cx + 10, y, { size: 5, color: C.dim });
       drawText(ctx, v, cx + cw - 10, y, { size: 6, color: C.cream, align: 'right' });
     });
@@ -1045,6 +1230,10 @@ export class UI {
     });
     drawText(ctx, `progresso ${Math.min(game.save.chapters, CHAPTERS.length)}/${CHAPTERS.length}`, VIEW.W - 24, 16, {
       size: 7, color: C.dim, align: 'right',
+    });
+    const nextGate = clamp(game.save.chapters, 0, CHAPTERS.length - 1);
+    drawText(ctx, `MARÉ ${game.tide()} / ${game.tideNeed(nextGate)}`, VIEW.W - 24, 28, {
+      size: 5, color: game.tideMet(nextGate) ? C.green : C.violet, align: 'right',
     });
 
     const cols = 5, cw = 118, chh = 62, gx = 6, gy = 7;
@@ -1108,7 +1297,9 @@ export class UI {
       size: 5, color: C.violet,
     });
     if (!game.chapterUnlocked(game.careerIndex)) {
-      drawText(ctx, 'BLOQUEADO', 36, 264, { size: 6, color: C.red });
+      const missing = Math.max(0, game.tideNeed(game.careerIndex) - game.tide());
+      drawText(ctx, `BLOQUEADO · FALTAM ${missing} DE MARÉ`, 36, 262, { size: 6, color: C.red });
+      drawText(ctx, fit(ctx, TIDE_HINT, 390, 4), 36, 272, { size: 4, color: C.violet });
     } else if (sel.minigame) {
       const cleared = game.minigameCleared(sel.id);
       drawText(ctx, `PROVA DA LAN: ${sel.minigame.name} — ${cleared ? 'VENCIDA' : 'PENDENTE'}`, 36, 264, {
@@ -1124,6 +1315,110 @@ export class UI {
     this.drawTicker(ctx, game);
   }
 
+  /* -------------------------------------------------------------- lan house */
+  drawCrew(ctx, game) {
+    this.shade(ctx, 0.6);
+    drawText(ctx, 'LAN HOUSE DO NALDO', 24, 12, { size: 13, color: C.gold, shadow: C.ink });
+    drawText(ctx, 'R$ 2 a hora. R$ 3 com internet rápida. A conversa é de graça.', 24, 29, {
+      size: 6, color: C.blue,
+    });
+    drawText(ctx, `MARÉ ${game.tide()}`, VIEW.W - 24, 14, {
+      size: 7, color: C.violet, align: 'right',
+    });
+    drawText(ctx, 'amizade não substitui maré, mas ajuda', VIEW.W - 24, 27, {
+      size: 4, color: C.dim, align: 'right',
+    });
+
+    const n = CREW_ORDER.length;
+    const idx = clamp(game.crewIndex, 0, n - 1);
+    const people = CREW_ORDER.map((key) => {
+      const cast = CAST[key] || CAST.zel;
+      const talks = game.crewTalks(key);
+      const done = talks.filter((t) => game.crewTalkState(t) === 'done').length;
+      return { key, cast, talks, done };
+    });
+
+    people.forEach((p, i) => {
+      const x = 20, y = 50 + i * 50, w = 196, h = 44;
+      const sel = i === idx;
+      this.rect('crew:who:' + i, x, y, w, h);
+      this.panel(ctx, x, y, w, h, sel ? 1 : 0.72);
+      if (sel) {
+        ctx.fillStyle = 'rgba(143,211,232,0.16)';
+        ctx.fillRect(x + 4, y + 4, w - 8, h - 8);
+        ctx.strokeStyle = C.gold;
+        ctx.strokeRect(x + 4.5, y + 4.5, w - 9, h - 9);
+      }
+      ctx.fillStyle = '#0b1026';
+      ctx.fillRect(x + 6, y + 6, 32, 32);
+      this.art.face(ctx, p.key, x + 22, y + 22, 30, p.cast.rider);
+      drawText(ctx, p.cast.name, x + 44, y + 5, {
+        size: 6, color: sel ? C.gold : p.cast.color, shadow: C.ink,
+      });
+      drawText(ctx, fit(ctx, p.cast.bio.split('.')[0], 146, 4), x + 44, y + 16, {
+        size: 4, color: C.dim,
+      });
+      const rel = clamp(game.save.relationships?.[p.key] || 0, -5, 10);
+      drawText(ctx, `amizade ${rel}/10 · ${p.done}/${p.talks.length} conversas`, x + 44, y + 27, {
+        size: 4, color: C.violet,
+      });
+    });
+
+    const p = people[idx];
+    const rx = 232, ry = 50, rw = 388, rh = 244;
+    this.panel(ctx, rx, ry, rw, rh);
+    drawText(ctx, p.cast.name.toUpperCase(), rx + 14, ry + 8, {
+      size: 10, color: p.cast.color, shadow: C.ink,
+    });
+    drawText(ctx, `${p.done}/${p.talks.length} conversas · afinidade ${clamp(game.save.relationships?.[p.key] || 0, -5, 10)}/10`,
+      rx + rw - 14, ry + 10, { size: 4, color: C.dim, align: 'right' });
+    wrap(ctx, p.cast.bio, rw - 28, 5).slice(0, 3).forEach((ln, k) => {
+      drawText(ctx, ln, rx + 14, ry + 23 + k * 8, { size: 5, color: C.cream });
+    });
+
+    const selTalk = clamp(game.talkIndex, 0, Math.max(0, p.talks.length - 1));
+    p.talks.forEach((talk, i) => {
+      const y = ry + 58 + i * 56;
+      const sel = i === selTalk;
+      const state = game.crewTalkState(talk);
+      this.rect('crew:talk:' + i, rx + 12, y, rw - 24, 48);
+      this.panel(ctx, rx + 12, y, rw - 24, 48, state === 'locked' ? 0.42 : 0.92);
+      if (sel) {
+        ctx.strokeStyle = C.gold;
+        ctx.strokeRect(rx + 16.5, y + 4.5, rw - 33, 39);
+      }
+      ctx.fillStyle = state === 'done' ? C.green : state === 'locked' ? '#3b465c' : C.gold;
+      ctx.fillRect(rx + 12, y, 3, 48);
+      drawText(ctx, fit(ctx, talk.title, rw - 150, 7), rx + 22, y + 5, {
+        size: 7, color: state === 'locked' ? '#5a6273' : state === 'done' ? C.green : C.cream,
+        shadow: C.ink,
+      });
+      drawText(ctx, state === 'done' ? 'LIDA' : state === 'locked' ? `CAP. ${(talk.req || 0) + 1}` : 'NOVA \u25B6',
+        rx + rw - 22, y + 6, {
+          size: 5, color: state === 'locked' ? C.rose : state === 'done' ? C.green : C.gold, align: 'right',
+        });
+      drawText(ctx, state === 'locked'
+        ? `assunto trancado até o capítulo ${(talk.req || 0) + 1}`
+        : fit(ctx, talk.pages[0].text, rw - 44, 4), rx + 22, y + 19, {
+        size: 4, color: state === 'locked' ? '#48506a' : C.dim,
+      });
+      drawText(ctx, state === 'done' ? '+1 de amizade já registrado' : '+1 de amizade · +15 maré · uma pista no meio',
+        rx + 22, y + 32, { size: 4, color: state === 'locked' ? '#48506a' : C.violet });
+    });
+    if (!p.talks.length) {
+      drawText(ctx, 'Sem assunto hoje. Volta depois.', rx + rw / 2, ry + 120, {
+        size: 6, color: C.dim, align: 'center',
+      });
+    }
+    drawText(ctx, fit(ctx, `PISTA: ${game.secretHint()}`, rw - 28, 4), rx + 14, ry + rh - 16, {
+      size: 4, color: C.blue,
+    });
+
+    drawText(ctx, 'A/D troca de pessoa · W/S escolhe conversa · E puxa assunto · ESC volta',
+      VIEW.W / 2, VIEW.H - 26, { size: 5, color: 'rgba(231,240,248,0.6)', align: 'center' });
+    this.drawTicker(ctx, game);
+  }
+
   /* ------------------------------------------------------------------- maps */
   drawMaps(ctx, game) {
     this.shade(ctx, 0.62);
@@ -1132,12 +1427,12 @@ export class UI {
       size: 6, color: C.blue,
     });
 
-    const cols = 2, cw = 286, chh = 54, gx = 12, gy = 8;
+    const cols = 2, cw = 286, chh = 44, gx = 12, gy = 6;
     const x0 = Math.round((VIEW.W - (cols * cw + (cols - 1) * gx)) / 2);
     MAP_ORDER.forEach((id, i) => {
       const col = i % cols, row = Math.floor(i / cols);
       const x = x0 + col * (cw + gx);
-      const y = 50 + row * (chh + gy);
+      const y = 46 + row * (chh + gy);
       const m = getMap(id);
       const unlocked = game.mapUnlocked(id);
       const sel = i === game.mapIndex;
@@ -1154,22 +1449,22 @@ export class UI {
         this.art.drawSurf(ctx, 'ic_lock', x + cw - 18, y + 16, { anchor: 'center' });
         ctx.globalAlpha = 1;
       }
-      drawText(ctx, fit(ctx, m.name, cw - 130, 9), x + 12, y + 8, {
+      drawText(ctx, fit(ctx, m.name, cw - 130, 9), x + 12, y + 5, {
         size: 9, color: unlocked ? C.cream : '#5a6273', shadow: C.ink,
       });
-      drawText(ctx, fit(ctx, m.themeDef.name, cw - 120, 6), x + 12, y + 21, {
+      drawText(ctx, fit(ctx, m.themeDef.name, cw - 120, 6), x + 12, y + 17, {
         size: 6, color: unlocked ? m.themeDef.ui : '#48506a',
       });
-      drawText(ctx, fit(ctx, m.tagline, cw - 130, 5), x + 12, y + 31, {
+      drawText(ctx, fit(ctx, m.tagline, cw - 130, 5), x + 12, y + 27, {
         size: 5, color: unlocked ? C.dim : '#48506a',
       });
       for (let s = 0; s < 5; s++) {
         ctx.globalAlpha = (unlocked && s < MAP_META[id].stars) ? 1 : 0.18;
-        this.art.drawSurf(ctx, 'ic_rank', x + cw - 16 - (4 - s) * 11, y + 13,
+        this.art.drawSurf(ctx, 'ic_rank', x + cw - 16 - (4 - s) * 11, y + 10,
           { anchor: 'center', scale: 0.5 });
       }
       ctx.globalAlpha = 1;
-      drawText(ctx, `recorde ${game.mapBest(id)}`, x + cw - 12, y + 40, {
+      drawText(ctx, `recorde ${game.mapBest(id)}`, x + cw - 12, y + 33, {
         size: 6, color: unlocked ? C.gold : '#48506a', align: 'right',
       });
     });
@@ -1260,7 +1555,7 @@ export class UI {
       drawText(ctx, `${cur}/${q.target}`, px + pw - 20, qy + 7, {
         size: 5, color: complete ? C.green : C.gold, align: 'right',
       });
-      ctx.fillStyle = '#11203c';
+      ctx.fillStyle = C.track;
       ctx.fillRect(px + 18, qy + 29, pw - 48, 5);
       ctx.fillStyle = complete ? C.green : C.blue;
       ctx.fillRect(px + 18, qy + 29, (pw - 48) * clamp(cur / q.target, 0, 1), 5);
@@ -1281,8 +1576,8 @@ export class UI {
   /* --------------------------------------------------------------- postgame */
   drawPostgame(ctx, game) {
     this.shade(ctx, 0.55);
-    drawText(ctx, 'PÓS-GAME: A LENDA ZEL', 24, 14, { size: 16, color: C.violet, shadow: C.ink });
-    drawText(ctx, 'O primeiro Zel te desafiou. Depois do título, chama a galera pro rolê.', 24, 33, {
+    drawText(ctx, 'PÓS-GAME: A LENDA', 24, 14, { size: 16, color: C.violet, shadow: C.ink });
+    drawText(ctx, 'A primeira Lenda te desafiou. Depois do título, chama a galera pro rolê.', 24, 33, {
       size: 5, color: C.blue,
     });
     const acts = game.postActions();
@@ -1469,10 +1764,13 @@ export class UI {
     drawText(ctx, `SEGREDOS ${game.save.eggs.length}`, rx + 206, 238, {
       size: 5, color: C.violet, align: 'right',
     });
-    drawText(ctx, 'DICA: DIGITE 2000 NO TECLADO', rx + 14, 250, {
-      size: 4, color: 'rgba(231,240,248,0.38)',
+    drawText(ctx, fit(ctx, `PISTA: ${game.secretHint()}`, 190, 4), rx + 14, 248, {
+      size: 4, color: 'rgba(231,240,248,0.42)',
     });
-    drawText(ctx, 'A OST RODA OFFLINE. NENHUM ARQUIVO DE ÁUDIO EXTERNO.', rx + 14, 262, {
+    drawText(ctx, 'DIGITE O CÓDIGO EM QUALQUER MENU', rx + 14, 256, {
+      size: 3, color: 'rgba(231,240,248,0.32)',
+    });
+    drawText(ctx, 'A OST RODA OFFLINE. NENHUM ARQUIVO DE ÁUDIO EXTERNO.', rx + 14, 268, {
       size: 3, color: 'rgba(231,240,248,0.32)',
     });
     drawText(ctx, '\u2191\u2193 escolhe · ESPAÇO toca · ESC volta', rx + 14, 280, {
@@ -1726,11 +2024,12 @@ export class UI {
   /* ---------------------------------------------------------------- options */
   drawOptions(ctx, game) {
     this.shade(ctx, 0.62);
-    drawText(ctx, 'OPÇÕES', 24, 18, { size: 14, color: C.gold, shadow: C.ink });
-    drawText(ctx, 'Ajuste o som e o nível de nostalgia.', 24, 37, { size: 6, color: C.blue });
+    drawText(ctx, 'OPÇÕES', 24, 14, { size: 14, color: C.gold, shadow: C.ink });
+    drawText(ctx, 'Ajuste o som e monte seu tubarão.', 24, 33, { size: 6, color: C.blue });
 
     const s = game.settings;
-    const ox = Math.round((VIEW.W - 592) / 2);
+    const ox = Math.round((VIEW.W - 600) / 2);
+    const lw = 280;
     const rows = [
       ['Música', `${Math.round(game.musicVol * 100)}%`, 'music'],
       ['Efeitos', `${Math.round(game.sfxVol * 100)}%`, 'sfx'],
@@ -1740,49 +2039,101 @@ export class UI {
       ['Scanlines CRT', s.scanlines ? 'LIGADO' : 'DESLIGADO', 'scan'],
       ['Minimapa', s.minimap === false ? 'DESLIGADO' : 'LIGADO', 'map'],
       ['Textos de zoeira', s.banter === false ? 'DESLIGADO' : 'LIGADO', 'banter'],
+      ['Como pontuar', 'ABRIR', 'guide'],
     ];
     rows.forEach(([k, v, id], i) => {
-      // eight rows now, so they sit a touch tighter to clear the buttons
-      const y = 58 + i * 31;
+      const y = 48 + i * 22;
       const sel = i === game.optIndex;
-      this.rect('opt:' + id, ox, y, 400, 26);
-      this.panel(ctx, ox, y, 400, 26, sel ? 1 : 0.6);
+      this.rect('opt:' + id, ox, y, lw, 20);
+      this.panel(ctx, ox, y, lw, 20, sel ? 1 : 0.6);
       if (sel) {
         ctx.fillStyle = 'rgba(143,211,232,0.15)';
-        ctx.fillRect(ox + 5, y + 5, 390, 16);
+        ctx.fillRect(ox + 5, y + 4, lw - 10, 12);
       }
-      drawText(ctx, (sel ? '\u2665 ' : '   ') + k, ox + 16, y + 9, {
-        size: 8, color: sel ? C.gold : C.cream,
+      drawText(ctx, (sel ? '\u2665 ' : '   ') + k, ox + 14, y + 6, {
+        size: 7, color: sel ? C.gold : C.cream,
       });
-      drawText(ctx, `<  ${v}  >`, ox + 380, y + 8, {
-        size: 8, color: sel ? C.blue : C.dim, align: 'right',
-      });
-    });
-
-    this.panel(ctx, ox + 416, 62, 176, 202);
-    drawText(ctx, 'DICA DO NALDO', ox + 428, 72, { size: 7, color: C.gold });
-    const tips = [
-      'Se o jogo travar, culpe o modem.',
-      'Shift gasta turbo, mas vale cada centavo.',
-      'Manobra no ar enche o combo.',
-      'A parede de água machuca. Pule.',
-      'Não existe lag: existe emoção.',
-      'Se cair, aperte E e finja que foi de propósito.',
-    ];
-    tips.forEach((tip, i) => {
-      const lines = wrap(ctx, '\u00B7 ' + tip, 150, 6);
-      let y = 88 + i * 28;
-      lines.forEach((ln) => {
-        drawText(ctx, ln, ox + 428, y, { size: 6, color: C.cream });
-        y += 8;
+      drawText(ctx, `<  ${v}  >`, ox + lw - 12, y + 6, {
+        size: 7, color: sel ? C.blue : C.dim, align: 'right',
       });
     });
 
-    this.button(ctx, game, 'opt:back', ox, 320, 120, 24, 'VOLTAR', { size: 7 });
-    this.button(ctx, game, 'opt:reset', ox + 136, 320, 160, 24, 'ZERAR PROGRESSO', { size: 7, color: '#ff9f9f' });
-    drawText(ctx, game.resetConfirm ? 'Aperte de novo pra confirmar.' : '',
-      ox + 312, 326, { size: 6, color: C.red });
-    this.drawTicker(ctx, game);
+    this.button(ctx, game, 'opt:back', ox, 276, 132, 24, 'VOLTAR', { size: 7 });
+    this.button(ctx, game, 'opt:reset', ox + 140, 276, 140, 24, 'ZERAR PROGRESSO', {
+      size: 6, color: '#ff9f9f',
+    });
+    drawText(ctx, game.resetConfirm ? 'Aperte de novo pra confirmar.' : 'clique pra escolher · setas trocam',
+      ox, 306, { size: 4, color: game.resetConfirm ? C.red : C.dim });
+
+    /* Character card: a live portrait of the exact outfit, plus one tab per
+       layer. Every tab is a grid of colourways baked by tools/slice_shark.py. */
+    const cx = ox + lw + 28, cy = 48, cw = 292, ch = 252;
+    this.panel(ctx, cx, cy, cw, ch);
+    const tab = game.optIndex >= 9 ? game.optIndex - 9 : (game.optTab || 0);
+    const tabs = ['TUBARÃO', 'CABELO', 'CAMISA', 'CALÇA', 'PRANCHA'];
+    tabs.forEach((label, i) => {
+      const tw = 54, tx = cx + 10 + i * 56;
+      const sel = tab === i;
+      this.rect('opt:tab:' + i, tx, cy + 8, tw, 20);
+      this.panel(ctx, tx, cy + 8, tw, 20, sel ? 1 : 0.5);
+      if (sel) {
+        ctx.fillStyle = 'rgba(255,224,102,0.18)';
+        ctx.fillRect(tx + 3, cy + 12, tw - 6, 12);
+      }
+      drawText(ctx, label, tx + tw / 2, cy + 13, {
+        size: 4, align: 'center', color: sel ? C.gold : C.dim,
+      });
+    });
+
+    const px = cx + cw / 2, py = cy + 84;
+    this.panel(ctx, px - 54, py - 54, 108, 108, 0.45);
+    ctx.strokeStyle = 'rgba(143,211,232,0.35)';
+    ctx.strokeRect(px - 53.5, py - 53.5, 107, 107);
+    if (tab === 4) {
+      // the deck tab previews the whole rider, so the texture is visible
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(px - 54, py - 54, 108, 108);
+      ctx.clip();
+      this.art.drawSurfer(ctx, px, py + 44, 'left', 1, game.skinKey(), {
+        scale: 0.80, state: 'cruise', shirt: game.shirtKey(),
+        pants: game.pantsKey(), board: game.boardKey(),
+      });
+      ctx.restore();
+    } else {
+      this.art.face(ctx, 'shark', px, py, 96,
+        game.skinKey(), game.hairKey(), game.shirtKey(), game.pantsKey());
+    }
+
+    const list = tab === 0
+      ? SURFER_SKINS.map((sk) => ({
+        key: sk.key, name: sk.short || sk.name, css: RIVAL_TINT[sk.key] || '#c9d4e0',
+      }))
+      : tab === 1 ? HAIR_COLORS : tab === 2 ? SHIRT_COLORS
+        : tab === 3 ? PANTS_COLORS : BOARD_STYLES;
+    const cur = tab === 0 ? game.skinKey() : tab === 1 ? game.hairKey()
+      : tab === 2 ? game.shirtKey() : tab === 3 ? game.pantsKey() : game.boardKey();
+    const curName = tab === 0 ? game.skinName() : tab === 1 ? game.hairName()
+      : tab === 2 ? game.shirtName() : tab === 3 ? game.pantsName() : game.boardName();
+    drawText(ctx, curName, px, py + 58, { size: 6, color: C.cream, align: 'center' });
+
+    const gx = cx + 11, gy = py + 72;
+    list.forEach((it, i) => {
+      const col = i % 4, row = Math.floor(i / 4);
+      const x = gx + col * 68, y = gy + row * 21;
+      const sel = it.key === cur;
+      const id = tab === 0 ? 'opt:skin:' + it.key : tab === 1 ? 'opt:hair:' + it.key
+        : tab === 2 ? 'opt:shirt:' + it.key : tab === 3 ? 'opt:pants:' + it.key
+          : 'opt:board:' + it.key;
+      this.rect(id, x, y, 66, 19);
+      ctx.fillStyle = sel ? 'rgba(255,224,102,0.18)' : 'rgba(17,32,60,0.6)';
+      ctx.fillRect(x, y, 66, 19);
+      ctx.strokeStyle = sel ? C.gold : 'rgba(143,211,232,0.25)';
+      ctx.strokeRect(x + 0.5, y + 0.5, 65, 18);
+      ctx.fillStyle = it.css;
+      ctx.fillRect(x + 4, y + 5, 9, 9);
+      drawText(ctx, it.name, x + 17, y + 6, { size: 3.6, color: sel ? C.gold : C.cream });
+    });
   }
 
   /* ---------------------------------------------------------------- results */
@@ -1833,7 +2184,10 @@ export class UI {
     drawText(ctx, `recorde ${res.best}`, VIEW.W / 2, 254, {
       size: 6, color: C.dim, align: 'center',
     });
-    drawText(ctx, `milestones nesta run: ${res.milestones || 0}`, VIEW.W / 2, 266, {
+    drawText(ctx, `MARÉ +${res.mare || 0} · TOTAL ${res.mareTotal ?? game.tide()}`, VIEW.W / 2, 218, {
+      size: 6, color: C.blue, align: 'center',
+    });
+    drawText(ctx, `milestones nesta run: ${res.milestones || 0} · conchas: ${res.shells || 0}`, VIEW.W / 2, 266, {
       size: 5, color: C.violet, align: 'center',
     });
     drawText(ctx, 'PRESSIONE  E  PARA CONTINUAR', VIEW.W / 2, 282, {
@@ -1851,18 +2205,114 @@ export class UI {
     drawText(ctx, 'respira. o mar espera.', VIEW.W / 2, 114, {
       size: 6, color: C.dim, align: 'center',
     });
-    const items = [['Continuar', 'pause:resume'], ['Reiniciar', 'pause:restart'], ['Sair', 'pause:quit']];
+    const items = [['Continuar', PAUSE_ITEMS[0]], ['Como pontuar', PAUSE_ITEMS[1]],
+      ['Reiniciar', PAUSE_ITEMS[2]], ['Sair', PAUSE_ITEMS[3]]];
     items.forEach(([label, id], i) => {
-      this.button(ctx, game, id, px + 24, 132 + i * 38, 212, 30, label, {
-        size: 9, selected: game.pauseIndex === i,
+      this.button(ctx, game, id, px + 24, 128 + i * 30, 212, 26, label, {
+        size: 8, selected: game.pauseIndex === i,
       });
     });
-    drawText(ctx, 'WASD desliza · SHIFT turbo · ESPAÇO ollie · J/K/L manobra', VIEW.W / 2, 252, {
+    drawText(ctx, 'WASD desliza · SHIFT turbo · ESPAÇO ollie · J/K/L manobra', VIEW.W / 2, 254, {
       size: 5, color: C.dim, align: 'center',
     });
-    drawText(ctx, 'ESC volta ao jogo', VIEW.W / 2, 262, {
+    drawText(ctx, 'TAB abre o cartão de pontos · ESC volta ao jogo', VIEW.W / 2, 264, {
       size: 5, color: C.dim, align: 'center',
     });
+  }
+
+  /* ------------------------------------------------------------ how to score
+     One card, opened from the pause menu, with TAB during a run, and once on
+     a fresh save: every action that pays points with the real multiplier, and
+     the exact rule that closes the current match. */
+  drawGuide(ctx, game) {
+    const run = game.run;
+    this.shade(ctx, 0.74);
+    const x = 18, y = 24, w = 604, h = 312;
+    this.panel(ctx, x, y, w, h);
+    drawText(ctx, 'COMO PONTUAR', x + 18, y + 10, {
+      size: 16, color: C.gold, shadow: C.ink, weight: 'bold',
+    });
+    drawText(ctx, 'o que soma no placar e o que fecha a partida', x + 20, y + 32, {
+      size: 6, color: C.blue,
+    });
+
+    const lx = x + 18, rx = x + 330;
+    drawText(ctx, 'O QUE DÁ PONTOS', lx, y + 52, { size: 7, color: C.gold });
+    const rows = [
+      ['GATE (BOIA)', '140 × combo', 'passe a boia azul; ela troca de lugar'],
+      ['MANOBRA NO AR', '120 / 320 / 560', 'J grab 0,24s · K 360 0,40s · L flip 0,60s · aperte logo após o pulo; rampa dá mais ar e deixa emendar'],
+      ['COMBO', '×2 até ×9', 'cada gate/manobra/relíquia sobe; 5,5s pra emendar'],
+      ['RELÍQUIA', '320 × combo (mín. ×2)', 'brilha na água e enche o turbo'],
+      ['CONCHA', '180 × combo', 'as douradas espalhadas pela ilha'],
+      ['PIPA / ONDA', '380 / 300 × combo', 'corte a pipa ou pegue a crista em velocidade'],
+      ['SALTO ÉPICO', '450 × combo', 'saia do ramp com estilo'],
+      ['VELOCIDADE', '0,9 × velocidade/s', 'acima de 5,5: correr reto também rende pontos'],
+      ['BANDEIRA / TIME', '1 por captura', 'leve a bandeira rival pra base; no time os pontos somam'],
+    ];
+    rows.forEach(([k, v, note], i) => {
+      const ry = y + 62 + i * 21;
+      drawText(ctx, k, lx, ry, { size: 6, color: C.cream });
+      drawText(ctx, v, lx + 116, ry, { size: 6, color: C.gold });
+      drawText(ctx, note, lx, ry + 9, { size: 4, color: C.dim });
+    });
+
+    drawText(ctx, 'COMO GANHAR', rx, y + 52, { size: 7, color: C.gold });
+    const trend = this.winRuleLines(game, run);
+    let wy = y + 68;
+    trend.forEach((line, i) => {
+      const big = i === 0;
+      const lines = wrap(ctx, line, w - 320, big ? 7 : 5);
+      lines.forEach((ln) => {
+        drawText(ctx, ln, rx, wy, {
+          size: big ? 7 : 5, color: big ? C.cream : C.dim,
+        });
+        wy += big ? 10 : 8;
+      });
+      wy += big ? 6 : 4;
+    });
+
+    drawText(ctx, 'MILESTONE a cada 1.000 pontos: turbo cheio e fogos', rx, y + h - 58, {
+      size: 4, color: C.violet,
+    });
+    drawText(ctx, 'FECHE COM TAB, E OU ESC', x + w / 2, y + h - 22, {
+      size: 7, color: Math.sin(this.t * 4) > -0.4 ? C.gold : C.cream,
+      align: 'center', shadow: C.ink,
+    });
+  }
+
+  /* the actual rule of the match in front of the player: target, clock, and
+     the fact that rivals score the same way */
+  winRuleLines(game, run) {
+    const out = [];
+    const g = run?.def?.goal;
+    if (!g) return ['escolha um modo pra ver a regra da partida'];
+    const per = run.periods > 1;
+    const target = per
+      ? (g.per?.[run.period] ?? Math.ceil(g.value / run.periods))
+      : g.value;
+    const goalLine = g.type === 'place' ? `Termine em ${g.value}º lugar`
+      : g.type === 'gates' ? `Passe ${target} gates`
+        : g.type === 'relics' ? `Colete ${target} relíquias`
+          : g.type === 'pipa' ? `Corte ${target} pipas rivais`
+            : g.type === 'surf' ? `Surfe ${target} ondas clássicas`
+              : g.type === 'flags' ? `Capture ${g.value} bandeiras`
+                : g.type === 'team' ? `Faça ${target} pontos com o time`
+                  : `Faça ${target} pontos`;
+    out.push(goalLine);
+    if (g.type === 'place') {
+      out.push('O placar manda: quem soma mais até o apito leva. Gates e combos valem a corrida inteira.');
+    } else if (g.type === 'flags') {
+      out.push('Pegue a bandeira do rival e volte pra sua base. A bandeira volta sozinha depois da captura.');
+    } else if (g.type === 'team') {
+      out.push('O time soma você + parceiro. Combine gates e não deixe o rival abrir vantagem.');
+    } else {
+      out.push('Bata a meta antes do relógio zerar — a meta fecha o tempo na hora.');
+    }
+    if (per) {
+      out.push('Dois tempos: precisa fechar a maioria dos tempos. O último pede 25% a mais.');
+    }
+    out.push('Os rivais pontuam do mesmo jeito: o gate que você perde vira ponto deles.');
+    return out;
   }
 
   /* -------------------------------------------------------------- countdown */
@@ -1883,6 +2333,9 @@ export class UI {
     ctx.restore();
     drawText(ctx, 'WASD · SHIFT · ESPAÇO · J/K/L', VIEW.W / 2, VIEW.H / 2 + 34, {
       size: 8, color: C.cream, align: 'center', shadow: C.ink,
+    });
+    drawText(ctx, 'TAB · o que dá pontos e como ganhar', VIEW.W / 2, VIEW.H / 2 + 48, {
+      size: 6, color: C.blue, align: 'center', shadow: C.ink,
     });
   }
 
@@ -1953,7 +2406,7 @@ export class UI {
     drawText(ctx, 'calibrando a prancha e o modem...', VIEW.W / 2, 154, {
       size: 7, color: C.blue, align: 'center',
     });
-    ctx.fillStyle = '#11203c';
+    ctx.fillStyle = C.track;
     ctx.fillRect(200, 176, 240, 6);
     ctx.fillStyle = C.gold;
     ctx.fillRect(200, 176, 240 * clamp(p, 0, 1), 6);

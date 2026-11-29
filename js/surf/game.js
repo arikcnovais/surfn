@@ -7,10 +7,17 @@ import {
   Screen, Input, Camera, Particles, AudioEngine, VIEW,
   drawText, isoX, isoY, clamp, rand, pick,
 } from '../engine/core.js';
-import { Art } from './art.js';
+import {
+  Art, SURFER_SKINS, SURFER_SKIN_KEYS, SURFER_SKIN_ALIASES,
+  HAIR_COLORS, HAIR_KEYS, resolveSkin, resolveHair,
+  SHIRT_COLORS, SHIRT_KEYS, PANTS_COLORS, PANTS_KEYS, resolveShirt, resolvePants,
+  BOARD_STYLES, BOARD_KEYS, resolveBoard,
+} from './art.js';
+import { WorldRenderer } from './world.js';
+import { Lighting } from '../engine/lighting.js';
 import { Sea, drawSparkles } from './sea.js';
 import { Rider, RIVAL_TINT } from './rider.js';
-import { UI } from './ui.js';
+import { UI, PAUSE_ITEMS } from './ui.js';
 import {
   CAST, CHAPTERS, POSTGAME_HEATS, HEAT, RELICS, RELIC_ORDER, RANKS, NEWS,
   BAIL_LINES, COMBO_LINES, GATE_LINES, RELIC_LINES, STORM_LINES, TRICKS,
@@ -18,6 +25,7 @@ import {
   SANDBOX_NPCS, NPC_TALK, CUTSCENES, SEASONS, NPC_CHATTER,
   SANDBOX_JOBS, SANDBOX_COLLECTIBLES, EVENTS, BONUS_STAGES, COMMUNITY_LINES,
   MILESTONE_LINES, HOLIDAYS, TAPES, ACHIEVEMENTS,
+  TIDE_STEPS, TIDE_HINT, CREW_TALKS, CREW_ORDER, SECRET_CODES,
 } from './story.js';
 import { MAPS, MAP_ORDER, MAP_META, THEMES, getMap } from './maps.js';
 import { Mods } from './mods.js';
@@ -29,6 +37,18 @@ import {
 import { Minigames, MINIGAMES } from './minigames.js';
 
 const SAVE_KEY = 'surfn-2000-save-v1';
+const NAME_MAX = 16;
+
+/* A surfer name is a label, not markup: accents and spaces are welcome, but
+   control characters and angle brackets are not. */
+function cleanSurferName(raw) {
+  const chars = Array.from(String(raw ?? ''))
+    .filter((ch) => /[\w\u00C0-\u024F .'-]/u.test(ch))
+    .join('')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return Array.from(chars).slice(0, NAME_MAX).join('');
+}
 
 const DEFAULT_SETTINGS = {
   musicVol: 0.4, sfxVol: 0.5, muted: false, shake: true,
@@ -37,36 +57,13 @@ const DEFAULT_SETTINGS = {
 };
 
 const TAUNTS = [
-  'Zel: "Isso aqui é uma lan house ou um aquário?"',
-  'Zel: "Meu modem discado é mais rápido que isso."',
-  'Zel: "Kaká, seu nick tem cheiro de 2005."',
-  'Zel: "Ó o lag batendo na porta."',
-  'Zel: "Se eu cair, foi de propósito. Igual no Orkut."',
+  'Cação: "Isso aqui é uma lan house ou um aquário?"',
+  'Cação: "Meu modem discado é mais rápido que isso."',
+  'Cação: "Kaká, seu nick tem cheiro de 2005."',
+  'Cação: "Ó o lag batendo na porta."',
+  'Cação: "Se eu cair, foi de propósito. Igual no Orkut."',
 ];
 
-// Habbofont floor textures, one per map character and theme. Water, walls and
-// ramps keep their animated surf art; everything walkable gets a Habbo tile.
-const HABBO_FLOORS = {
-  town:   { g: 'grass', r: 'stone', p: 'classic', d: 'wood', f: 'wood', G: 'metal', S: 'cork', t: 'bathroom' },
-  pool:   { D: 'bathroom', d: 'bathroom', P: 'wood', f: 'wood', g: 'grass', S: 'cork', G: 'metal', r: 'stone' },
-  ice:    { D: 'bathroom', d: 'bathroom', P: 'wood', f: 'wood', g: 'stone', S: 'cork', G: 'metal', r: 'stone', I: 'ice' },
-  sun:    { D: 'wood', d: 'wood', P: 'wood', f: 'wood', g: 'grass', S: 'cork', G: 'metal', r: 'stone' },
-  dust:   { D: 'wood', d: 'wood', P: 'wood', f: 'wood', g: 'cork', S: 'cork', G: 'metal', r: 'stone' },
-  storm:  { D: 'metal', d: 'metal', P: 'wood', f: 'wood', g: 'stone', S: 'cork', G: 'metal', r: 'stone' },
-  night:  { D: 'goth', d: 'goth', P: 'wood', f: 'wood', g: 'stone', S: 'cork', G: 'metal', r: 'stone' },
-  glitch: { D: 'metal', d: 'metal', P: 'metal', f: 'metal', g: 'abstract', S: 'abstract', G: 'metal', r: 'abstract' },
-};
-
-const HABBO_PROPS = {
-  chair: 'chair', barrel: 'barrel', crate: 'crate', tree_palm: 'palm',
-  plant: 'asian-tree', hoop: 'hoop', tiki: 'tiki-lamps', hammock: 'hammock',
-};
-
-const HABBO_PROP_SCALE = {
-  chair: 0.42, 'pool-chair': 0.38, barrel: 0.38, 'grunge-barrel': 0.5,
-  crate: 0.33, palm: 0.45, 'asian-tree': 0.3, hoop: 0.55,
-  'tiki-lamps': 0.25, hammock: 0.33,
-};
 
 export class Game {
   constructor(canvas) {
@@ -76,8 +73,11 @@ export class Game {
     this.particles = new Particles();
     this.audio = new AudioEngine();
     this.art = new Art();
+    this.worldRenderer = new WorldRenderer(this.art);
+    this.lighting = new Lighting();
     this.sea = new Sea();
     this.ui = new UI(this.art);
+    this.ui.playerName = () => this.surferName();
     this.minigames = new Minigames(this);
     this.chapterBoost = null;
 
@@ -96,12 +96,20 @@ export class Game {
 
     this.menuIndex = 0;
     this.careerIndex = 0;
+    this.crewIndex = 0;
+    this.talkIndex = 0;
     this.mapIndex = 0;
     this.worldIndex = 0;
     this.postIndex = 0;
     this.optIndex = 0;
+    this.optTab = 0;
     this.galleryTab = 0;
     this.pauseIndex = 0;
+    // "COMO PONTUAR": the scoring/win-rule card. Opens from the pause menu,
+    // with TAB during a run, and once automatically on a fresh save so nobody
+    // has to guess what a gate or a combo is worth.
+    this.guideOpen = false;
+    this.guidePending = false;
     this.remixIndex = 0;
     this.menuRun = null;
     this.menuMapIdx = 0;
@@ -145,6 +153,156 @@ export class Game {
 
   languageLabel() { return localeLabel(); }
 
+  /* The name typed on the name screen, with the story's default as fallback. */
+  surferName() { return cleanSurferName(this.save.surfer) || 'Fang'; }
+
+  /* ------------------------------------------------------------ skins
+     Real-shark coats (great white, tiger, blue, hammerhead, lemon, nurse,
+     whale and salmon), each with its own painted countershading. Hair is a
+     separate overlay, so any coat can wear any of the eight hair colours. */
+  skinKey() {
+    return resolveSkin(this.save.skin);
+  }
+
+  skinName() {
+    const at = SURFER_SKINS.find((s) => s.key === this.skinKey());
+    return at ? at.name : 'TUBARÃO-BRANCO';
+  }
+
+  setSkin(key, quiet = false) {
+    const next = SURFER_SKIN_ALIASES[key] || key;
+    if (!SURFER_SKIN_KEYS.includes(next)) return false;
+    this.save.skin = next;
+    const used = this.save.skinsUsed = this.save.skinsUsed || [];
+    if (!used.includes(next)) used.push(next);
+    if (this.menuRun?.player) this.menuRun.player.variant = next;
+    if (!quiet) {
+      this.audio.sfx('select');
+      this.ui.toast(`TUBARÃO: ${this.skinName()}`, '#8fd3e8', 2.2);
+    }
+    this.checkAchievements({}, quiet);
+    this.persist();
+    return true;
+  }
+
+  cycleSkin(dir = 1) {
+    const at = Math.max(0, SURFER_SKIN_KEYS.indexOf(this.skinKey()));
+    const n = SURFER_SKIN_KEYS.length;
+    return this.setSkin(SURFER_SKIN_KEYS[(at + (dir > 0 ? 1 : n - 1)) % n]);
+  }
+
+  hairKey() {
+    return resolveHair(this.save.hair);
+  }
+
+  hairName() {
+    const at = HAIR_COLORS.find((h) => h.key === this.hairKey());
+    return at ? at.name : 'VERDE';
+  }
+
+  setHair(key, quiet = false) {
+    if (!HAIR_KEYS.includes(key)) return false;
+    this.save.hair = key;
+    const used = this.save.hairsUsed = this.save.hairsUsed || [];
+    if (!used.includes(key)) used.push(key);
+    if (this.menuRun?.player) this.menuRun.player.hair = key;
+    if (!quiet) {
+      this.audio.sfx('select');
+      this.ui.toast(`CABELO: ${this.hairName()}`, '#8fd3e8', 2.2);
+    }
+    this.persist();
+    return true;
+  }
+
+  cycleHair(dir = 1) {
+    const at = Math.max(0, HAIR_KEYS.indexOf(this.hairKey()));
+    const n = HAIR_KEYS.length;
+    return this.setHair(HAIR_KEYS[(at + (dir > 0 ? 1 : n - 1)) % n]);
+  }
+
+  /* v4 outfit. Shirt and shorts are their own overlay sheets, so they are
+     picked independently from the coat and the hair. */
+  shirtKey() { return resolveShirt(this.save.shirt); }
+
+  shirtName() {
+    const at = SHIRT_COLORS.find((s) => s.key === this.shirtKey());
+    return at ? at.name : 'LARANJA';
+  }
+
+  setShirt(key, quiet = false) {
+    if (!SHIRT_KEYS.includes(key)) return false;
+    this.save.shirt = key;
+    const used = this.save.shirtsUsed = this.save.shirtsUsed || [];
+    if (!used.includes(key)) used.push(key);
+    if (this.menuRun?.player) this.menuRun.player.shirt = key;
+    if (!quiet) {
+      this.audio.sfx('select');
+      this.ui.toast(`CAMISA: ${this.shirtName()}`, '#8fd3e8', 2.2);
+    }
+    this.persist();
+    return true;
+  }
+
+  cycleShirt(dir = 1) {
+    const at = Math.max(0, SHIRT_KEYS.indexOf(this.shirtKey()));
+    const n = SHIRT_KEYS.length;
+    return this.setShirt(SHIRT_KEYS[(at + (dir > 0 ? 1 : n - 1)) % n]);
+  }
+
+  pantsKey() { return resolvePants(this.save.pants); }
+
+  pantsName() {
+    const at = PANTS_COLORS.find((p) => p.key === this.pantsKey());
+    return at ? at.name : 'JEANS';
+  }
+
+  setPants(key, quiet = false) {
+    if (!PANTS_KEYS.includes(key)) return false;
+    this.save.pants = key;
+    const used = this.save.pantsUsed = this.save.pantsUsed || [];
+    if (!used.includes(key)) used.push(key);
+    if (this.menuRun?.player) this.menuRun.player.pants = key;
+    if (!quiet) {
+      this.audio.sfx('select');
+      this.ui.toast(`CALÇA: ${this.pantsName()}`, '#8fd3e8', 2.2);
+    }
+    this.persist();
+    return true;
+  }
+
+  cyclePants(dir = 1) {
+    const at = Math.max(0, PANTS_KEYS.indexOf(this.pantsKey()));
+    const n = PANTS_KEYS.length;
+    return this.setPants(PANTS_KEYS[(at + (dir > 0 ? 1 : n - 1)) % n]);
+  }
+
+  boardKey() { return resolveBoard(this.save.board); }
+
+  boardName() {
+    const at = BOARD_STYLES.find((b) => b.key === this.boardKey());
+    return at ? at.name : 'ONDA';
+  }
+
+  setBoard(key, quiet = false) {
+    if (!BOARD_KEYS.includes(key)) return false;
+    this.save.board = key;
+    const used = this.save.boardsUsed = this.save.boardsUsed || [];
+    if (!used.includes(key)) used.push(key);
+    if (this.menuRun?.player) this.menuRun.player.board = key;
+    if (!quiet) {
+      this.audio.sfx('select');
+      this.ui.toast(`PRANCHA: ${this.boardName()}`, '#8fd3e8', 2.2);
+    }
+    this.persist();
+    return true;
+  }
+
+  cycleBoard(dir = 1) {
+    const at = Math.max(0, BOARD_KEYS.indexOf(this.boardKey()));
+    const n = BOARD_KEYS.length;
+    return this.setBoard(BOARD_KEYS[(at + (dir > 0 ? 1 : n - 1)) % n]);
+  }
+
   applyPerf(mode = this.settings.quality, silent = false) {
     const fixed = { low: 0, med: 1, high: 2 };
     const level = fixed[mode] !== undefined ? fixed[mode] : (this.autoLevel ?? 2);
@@ -163,6 +321,17 @@ export class Game {
     return {
       v: 1,
       chapters: 0,
+      surfer: '',
+      skin: 'branco',
+      skinsUsed: ['branco'],
+      hair: 'verde',
+      hairsUsed: ['verde'],
+      shirt: 'laranja',
+      shirtsUsed: ['laranja'],
+      pants: 'jeans',
+      pantsUsed: ['jeans'],
+      board: 'onda',
+      boardsUsed: ['onda'],
       best: {},
       relics: [],
       xp: 0,
@@ -198,12 +367,15 @@ export class Game {
       community: { board: [], best: {}, challenge: '' },
       mods: [],
       holidays: {},
+      seenScoring: false,
       achievements: [],
       tapes: [],
       eggs: [],
+      mare: 0,
+      talks: [],
       minigames: {},
       minigameClears: {},
-      lifetime: { gates: 0, relics: 0, bails: 0, score: 0 },
+      lifetime: { gates: 0, relics: 0, bails: 0, score: 0, shells: 0 },
       daily: { key: '', done: false, last: '', streak: 0, best: 0 },
       settings: {},
     };
@@ -215,6 +387,28 @@ export class Game {
       if (!raw) return;
       const s = JSON.parse(raw);
       this.save = { ...this.freshSave(), ...s };
+      this.save.surfer = cleanSurferName(s.surfer);
+      this.save.skin = resolveSkin(s.skin);
+      this.save.skinsUsed = Array.isArray(s.skinsUsed)
+        ? s.skinsUsed.map((k) => SURFER_SKIN_ALIASES[k] || k)
+          .filter((k) => SURFER_SKIN_KEYS.includes(k)) : [];
+      if (!this.save.skinsUsed.includes(this.save.skin)) this.save.skinsUsed.push(this.save.skin);
+      this.save.hair = HAIR_KEYS.includes(s.hair) ? s.hair : 'verde';
+      this.save.hairsUsed = Array.isArray(s.hairsUsed)
+        ? s.hairsUsed.filter((k) => HAIR_KEYS.includes(k)) : [];
+      if (!this.save.hairsUsed.includes(this.save.hair)) this.save.hairsUsed.push(this.save.hair);
+      this.save.shirt = SHIRT_KEYS.includes(s.shirt) ? s.shirt : 'laranja';
+      this.save.shirtsUsed = Array.isArray(s.shirtsUsed)
+        ? s.shirtsUsed.filter((k) => SHIRT_KEYS.includes(k)) : [];
+      if (!this.save.shirtsUsed.includes(this.save.shirt)) this.save.shirtsUsed.push(this.save.shirt);
+      this.save.pants = PANTS_KEYS.includes(s.pants) ? s.pants : 'jeans';
+      this.save.pantsUsed = Array.isArray(s.pantsUsed)
+        ? s.pantsUsed.filter((k) => PANTS_KEYS.includes(k)) : [];
+      if (!this.save.pantsUsed.includes(this.save.pants)) this.save.pantsUsed.push(this.save.pants);
+      this.save.board = resolveBoard(s.board);
+      this.save.boardsUsed = Array.isArray(s.boardsUsed)
+        ? s.boardsUsed.filter((k) => BOARD_KEYS.includes(k)) : [];
+      if (!this.save.boardsUsed.includes(this.save.board)) this.save.boardsUsed.push(this.save.board);
       this.save.best = s.best || {};
       this.save.relics = Array.isArray(s.relics) ? s.relics : [];
       this.save.quests = s.quests && typeof s.quests === 'object' ? s.quests : {};
@@ -226,6 +420,7 @@ export class Game {
       this.save.achievements = Array.isArray(s.achievements) ? s.achievements : [];
       this.save.tapes = Array.isArray(s.tapes) ? s.tapes : [];
       this.save.eggs = Array.isArray(s.eggs) ? s.eggs : [];
+      this.save.talks = Array.isArray(s.talks) ? s.talks : [];
       this.save.minigames = s.minigames && typeof s.minigames === 'object' ? s.minigames : {};
       this.save.minigameClears = s.minigameClears && typeof s.minigameClears === 'object'
         ? s.minigameClears : {};
@@ -248,6 +443,9 @@ export class Game {
         season: w.season || 0,
       };
       this.save.legend = Number(s.legend) || 0;
+      // older saves never had maré: seed it from everything already achieved
+      // so nobody wakes up locked out of a chapter they had beaten
+      if (!Number.isFinite(Number(s.mare))) this.save.mare = this.seedMare();
       this.settings = { ...DEFAULT_SETTINGS, ...(s.settings || {}) };
       // v1 shipped a painfully loud mix; quietly pull legacy saves down once.
       if ((s.settings?.rev || 1) < 2) {
@@ -302,6 +500,7 @@ export class Game {
   /* -------------------------------------------------------------- lifecycle */
   async boot() {
     this.loadSave();
+    this.nameBuf = this.save.surfer || '';
     registerLexicon(DIALOGUE);
     registerLexicon(TEXT);
     setLocale(this.settings.locale || 'auto');
@@ -405,7 +604,33 @@ export class Game {
   }
 
   /* --------------------------------------------------------------- utilities */
-  chapterUnlocked(i) { return i >= 0 && i <= this.save.chapters; }
+  /* ------------------------------------------------------------- maré
+     Reputação de longo prazo: a campanha cobra maré para abrir cada capítulo.
+     Quem já zerou o jogo (postgame) mantém tudo aberto. */
+  tide() { return Math.max(0, Math.round(Number(this.save.mare) || 0)); }
+  tideNeed(i) { return TIDE_STEPS[clamp(i, 0, TIDE_STEPS.length - 1)] || 0; }
+  tideMet(i) { return this.tide() >= this.tideNeed(i); }
+  addMare(n, quiet = false) {
+    const gain = Math.round(Number(n) || 0);
+    if (!gain) return 0;
+    this.save.mare = Math.max(0, this.tide() + gain);
+    if (!quiet) this.ui.toast(`MARÉ +${gain} · ${this.tide()}`, '#8fd3e8', 3);
+    return gain;
+  }
+  seedMare() {
+    const s = this.save;
+    const qDone = WORLD_QUESTS.filter((q) => (s.quests || {})[q.id] >= q.target).length;
+    return Math.round((s.chapters || 0) * 130 + (s.legend || 0) * 120
+      + (s.relics || []).length * 25 + (s.modems || []).length * 40
+      + qDone * 12 + (s.eggs || []).length * 30 + (s.tapes || []).length * 8
+      + (s.achievements || []).length * 10
+      + Object.keys(s.hangouts || {}).length * 40 + (s.legendDone ? 120 : 0));
+  }
+  chapterUnlocked(i) {
+    if (i < 0 || i > this.save.chapters) return false;
+    if (this.save.postgame) return true;
+    return this.tideMet(i);
+  }
   minigameCleared(chapterId) { return !!(this.save.minigameClears || {})[chapterId]; }
 
   openMinigame(id, opts = {}) {
@@ -448,6 +673,7 @@ export class Game {
       rec.wins = (rec.wins || 0) + 1;
       xp = rec.wins === 1 ? 120 : 45;
       this.save.xp += xp;
+      this.addMare(10, true);
     }
     this.persist();
     const chapter = res.chapterIndex != null ? CHAPTERS[res.chapterIndex] : null;
@@ -478,7 +704,28 @@ export class Game {
       : `${def?.title || 'MINIGAME'}: ${res.score} pts. Tenta de novo.`,
     res.won ? '#8ecf63' : '#9aa2b3', 4);
   }
-  mapUnlocked(id) { return MAP_ORDER.indexOf(id) <= this.save.chapters; }
+  /* Golden shells: five per run, on water or deck, away from the spawn. They
+     are the small collectible layer under the relics: quick score, turbo and
+     a lifetime counter that feeds the beach-comber achievements. */
+  spawnShells(map, spawn, n = 5) {
+    const out = [];
+    let guard = 0;
+    while (out.length < n && guard++ < 500) {
+      const x = rand(1, map.w - 2);
+      const y = rand(1, map.h - 2);
+      const ch = map.at(x, y);
+      if (ch === 'X' || map.isSolid(x, y)) continue;
+      if (Math.hypot(x - spawn.x, y - spawn.y) < 3.5) continue;
+      if (out.some((s) => Math.hypot(s.x - x, s.y - y) < 2.4)) continue;
+      out.push({ x, y, taken: false, ph: Math.random() * 6.28 });
+    }
+    return out;
+  }
+
+  mapUnlocked(id) {
+    // the three endgame arenas open once the story is finished
+    return this.save.postgame || MAP_ORDER.indexOf(id) <= this.save.chapters;
+  }
   rankIndex() {
     let idx = 0;
     RANKS.forEach((r, i) => { if (this.save.xp >= r.xp) idx = i; });
@@ -734,6 +981,8 @@ export class Game {
       case 'bonus': return Object.keys(this.save.bonus || {}).length >= a.value;
       case 'modems': return (this.save.modems || []).length >= a.value;
       case 'events': return Object.keys(this.save.events || {}).length >= a.value;
+      case 'shells': return (this.save.lifetime?.shells || 0) >= a.value;
+      case 'skins': return (this.save.skinsUsed || []).length >= a.value;
       case 'score': return (ctx.score || 0) >= a.value;
       default: return false;
     }
@@ -760,9 +1009,28 @@ export class Game {
     return got;
   }
 
-  typedWord(word) {
+  typeBuffer() {
     this.typeBuf = ((this.typeBuf || '') + (this.input.typed || '')).slice(-24).toUpperCase();
-    return this.typeBuf.includes(word);
+    return this.typeBuf;
+  }
+
+  /* every secret is typed somewhere in the menus; the tape screen shows the
+     hints, so a hunter always has the next thread to pull */
+  checkSecretCodes() {
+    const buf = this.typeBuffer();
+    for (const c of SECRET_CODES) {
+      if ((this.save.eggs || []).includes(c.id)) continue;
+      if (!buf.includes(c.code)) continue;
+      this.foundEgg(c.id);
+      return true;
+    }
+    return false;
+  }
+
+  secretHint() {
+    const left = SECRET_CODES.filter((c) => !(this.save.eggs || []).includes(c.id));
+    if (!left.length) return 'todos os segredos achados. o modem se aposentou.';
+    return left[Math.floor(this.time / 7) % left.length].hint;
   }
 
   foundEgg(id) {
@@ -770,8 +1038,9 @@ export class Game {
     if (this.save.eggs.includes(id)) return false;
     this.save.eggs.push(id);
     this.save.xp += 200;
+    this.addMare(30, true);
     this.ui.showBanner('SEGREDO 2000', 'ovo de páscoa encontrado', '#b07cff', 2.4);
-    this.ui.toast('Você achou um segredo escondido. +200 XP.', '#b07cff', 4);
+    this.ui.toast('Você achou um segredo escondido. +200 XP · +30 maré.', '#b07cff', 4);
     this.audio.sfx('achievement');
     if (id === 'tape') this.unlockTape('tape_secret');
     if (id === 'bonus') {
@@ -828,7 +1097,6 @@ export class Game {
     if (i.hit('ArrowUp', 'ArrowLeft', 'KeyA')) this.selectTape(this.tapeIndex - 1);
     if (i.hit('ArrowDown', 'ArrowRight', 'KeyD', 'KeyN')) this.selectTape(this.tapeIndex + 1);
     if (i.hit('Enter', 'Space')) this.toggleTape();
-    if (this.typedWord('2000')) this.foundEgg('tape');
     if (i.hit('Escape', 'KeyE')) { this.setScreen('main'); return; }
     if (i.mouse.clicked) {
       const id = this.ui.hit(i.mouse.x, i.mouse.y);
@@ -915,10 +1183,16 @@ export class Game {
       return;
     }
 
+    // secrets are typed in any menu, before the screen's own shortcuts read
+    // the same keys, so a code never gets eaten by a menu action
+    if (this.screenName !== 'play' && this.screenName !== 'name') this.checkSecretCodes();
+
     switch (this.screenName) {
       case 'title': this.updateTitle(dt); break;
+      case 'name': this.updateName(); break;
       case 'main': this.updateMain(dt); break;
       case 'career': this.updateCareer(dt); break;
+      case 'crew': this.updateCrew(); break;
       case 'maps': this.updateMaps(dt); break;
       case 'world': this.updateWorld(dt); break;
       case 'post': this.updatePost(dt); break;
@@ -953,7 +1227,7 @@ export class Game {
       return;
     }
     const map = {
-      title: 'menu2000', main: 'menu2000', career: 'menu2000', maps: 'menu2000',
+      title: 'menu2000', name: 'menu2000', main: 'menu2000', career: 'menu2000', maps: 'menu2000',
       world: 'sunset', post: 'boss', gallery: 'sunset', options: 'sunset',
       minigames: 'surfrock', results: 'victory',
     };
@@ -1018,15 +1292,16 @@ export class Game {
     // potato tier: the menus get the cheap cinematic backdrop, not four
     // live riders racing a whole island behind the buttons
     if (this.perfLevel === 0) return;
-    const ids = ['fy_pool_day', 'surf_lagoon', 'fy_iceworld', 'pool_temple',
-      'de_surf_dust', 'surf_heaven'];
+    const ids = ['fy_pool_day', 'surf_lagoon', 'surf_kelp', 'fy_iceworld',
+      'surf_city', 'pool_temple', 'surf_trench', 'de_surf_dust', 'surf_heaven'];
     const map = getMap(ids[this.menuMapIdx++ % ids.length]);
     const taken = [];
     const spawn = this.findSpawn(map, map.spawn.x, map.spawn.y, taken);
     taken.push(spawn);
     const player = new Rider(map, {
-      isPlayer: true, name: 'Zel', variant: 'zel', ai: 4,
-      x: spawn.x, y: spawn.y,
+      isPlayer: true, name: this.surferName(), variant: this.skinKey(),
+      hair: this.hairKey(), ai: 4, x: spawn.x, y: spawn.y,
+      shirt: this.shirtKey(), pants: this.pantsKey(), board: this.boardKey(),
     });
     const cast = [
       { name: 'Kaká Pentelho', variant: 'roxo', ai: 5 },
@@ -1127,7 +1402,7 @@ export class Game {
     const d = this.menuRun;
     if (!d) return false;
     const theme = d.map.themeDef;
-    this.sea.drawBackdrop(ctx, theme);
+    this.sea.drawBackdrop(ctx, theme, { themeId: d.map.theme, cam: this.camera });
     this.drawMap(ctx, d.map, theme, this.time, d, false);
     this.sea.drawWeather(ctx, theme);
     this.drawAtmosphere(ctx, d);
@@ -1194,18 +1469,62 @@ export class Game {
   /* ---------------------------------------------------------------- screens */
   updateTitle() {
     const i = this.input;
+    if (i.hit('KeyN')) {
+      this.audio.ensure();
+      this.audio.sfx('select');
+      this.nameBuf = this.save.surfer || '';
+      this.setScreen('name', true);
+      return;
+    }
     if (i.hit('KeyE', 'Enter', 'Space') || i.mouse.clicked) {
       this.audio.ensure();
       this.audio.sfx('quest');
       this.menuIndex = 0;
+      // first contact asks for a name; pressing N on the title renames later
+      if (!this.save.surfer) {
+        this.nameBuf = '';
+        this.setScreen('name', true);
+        return;
+      }
       this.setScreen('main', true);
     }
   }
 
+  updateName() {
+    const i = this.input;
+    if (i.hit('Escape', 'Tab')) { this.acceptName(true); return; }
+    if (i.hit('Backspace', 'Delete')) {
+      this.nameBuf = Array.from(this.nameBuf || '').slice(0, -1).join('');
+      this.audio.sfx('select');
+      return;
+    }
+    // live filter: keep spaces while typing (the accept step trims them)
+    const raw = Array.from((this.nameBuf || '') + (i.typed || ''))
+      .filter((ch) => /[\w\u00C0-\u024F .'-]/u.test(ch))
+      .join('')
+      .replace(/\s{2,}/g, ' ');
+    const next = Array.from(raw).slice(0, NAME_MAX).join('');
+    if (next !== this.nameBuf) this.nameBuf = next;
+    // Enter confirms. E is a letter here, so it types instead of submitting.
+    if (i.hit('Enter', 'NumpadEnter') || i.mouse.clicked) this.acceptName(false);
+  }
+
+  acceptName(skipped = false) {
+    const typed = cleanSurferName(this.nameBuf);
+    const fallback = cleanSurferName(this.save.surfer) || 'Protagonist';
+    this.save.surfer = skipped ? fallback : (typed || 'Protagonist');
+    if (this.menuRun?.player) this.menuRun.player.name = this.save.surfer;
+    this.persist();
+    this.audio.sfx('quest');
+    this.setScreen('main', true);
+    this.ui.toast(`Bem-vindo à água, ${this.save.surfer}.`, '#8fd3e8', 3);
+  }
+
   mainItems() {
     return [
-      { id: 'career' }, { id: 'world' }, { id: 'comp' }, { id: 'minigames' },
-      { id: 'post' }, { id: 'life' }, { id: 'bonus' }, { id: 'remix' }, { id: 'options' },
+      { id: 'career' }, { id: 'crew' }, { id: 'world' }, { id: 'comp' },
+      { id: 'minigames' }, { id: 'post' }, { id: 'life' }, { id: 'bonus' },
+      { id: 'remix' }, { id: 'options' },
     ];
   }
 
@@ -1218,9 +1537,6 @@ export class Game {
     if (i.hit('KeyF')) { this.activate('main:holiday'); return; }
     if (i.hit('KeyC', 'KeyT')) { this.activate('main:tape'); return; }
     if (i.hit('KeyM')) { this.activate('main:minigames'); return; }
-    if (this.typedWord('ORKUT')) this.foundEgg('orkut');
-    if (this.typedWord('BONUS')) this.foundEgg('bonus');
-    if (this.typedWord('MODEM')) this.foundEgg('modemcode');
     if (i.hit('Enter', 'KeyE', 'Space')) {
       this.activate('main:' + this.mainItems()[this.menuIndex].id);
       return;
@@ -1248,6 +1564,87 @@ export class Game {
           this.audio.sfx('select');
         } else this.activate(id);
       }
+    }
+  }
+
+  /* ---------------------------------------------------------- lan house
+     The crew hub: ten conversations that open with the chapters. Each one is
+     a little scene, pays affinity and maré, and hides a hint for the hunters. */
+  crewTalks(who) {
+    return CREW_TALKS.filter((t) => t.who === who);
+  }
+
+  crewTalkState(talk) {
+    if ((this.save.talks || []).includes(talk.id)) return 'done';
+    if ((this.save.chapters || 0) < (talk.req || 0)) return 'locked';
+    return 'open';
+  }
+
+  startCrewTalk(id) {
+    const talk = CREW_TALKS.find((t) => t.id === id);
+    if (!talk) return;
+    if (this.crewTalkState(talk) === 'locked') {
+      this.ui.toast(`Assunto bloqueado. Volta no capítulo ${(talk.req || 0) + 1}.`, '#ff9f9f', 3.4);
+      this.audio.sfx('deny');
+      return;
+    }
+    this.audio.sfx('ui');
+    this.ui.say(talk.pages, () => {
+      this.save.talks = this.save.talks || [];
+      if (!this.save.talks.includes(talk.id)) {
+        this.save.talks.push(talk.id);
+        const key = talk.who;
+        this.save.relationships[key] = clamp((this.save.relationships[key] || 0) + 1, -5, 10);
+        this.addMare(15, true);
+        this.ui.toast(`CONVERSA NOVA · ${talk.title} · +1 \u2665 · +15 maré`, '#b07cff', 4);
+        this.audio.sfx('quest');
+        this.persist();
+      }
+    });
+  }
+
+  updateCrew() {
+    const i = this.input;
+    const n = CREW_ORDER.length;
+    if (i.hit('ArrowLeft', 'KeyA')) {
+      this.crewIndex = (clamp(this.crewIndex, 0, n - 1) + n - 1) % n;
+      this.talkIndex = 0;
+      this.audio.sfx('select');
+    }
+    if (i.hit('ArrowRight', 'KeyD')) {
+      this.crewIndex = (clamp(this.crewIndex, 0, n - 1) + 1) % n;
+      this.talkIndex = 0;
+      this.audio.sfx('select');
+    }
+    const talks = this.crewTalks(CREW_ORDER[clamp(this.crewIndex, 0, n - 1)]);
+    this.talkIndex = clamp(this.talkIndex, 0, Math.max(0, talks.length - 1));
+    if (i.hit('ArrowUp', 'KeyW')) {
+      this.talkIndex = (this.talkIndex + talks.length - 1) % Math.max(1, talks.length);
+      this.audio.sfx('select');
+    }
+    if (i.hit('ArrowDown', 'KeyS')) {
+      this.talkIndex = (this.talkIndex + 1) % Math.max(1, talks.length);
+      this.audio.sfx('select');
+    }
+    if (i.hit('Enter', 'KeyE', 'Space')) {
+      const talk = talks[this.talkIndex];
+      if (talk) this.startCrewTalk(talk.id);
+      return;
+    }
+    if (i.hit('Escape')) { this.setScreen('main'); return; }
+    if (i.mouse.clicked) {
+      const id = this.ui.hit(i.mouse.x, i.mouse.y);
+      if (!id) return;
+      if (id.startsWith('crew:who:')) {
+        this.crewIndex = clamp(Number(id.split(':')[2]) || 0, 0, n - 1);
+        this.talkIndex = 0;
+        this.audio.sfx('select');
+      } else if (id.startsWith('crew:talk:')) {
+        const at = Number(id.split(':')[2]) || 0;
+        this.talkIndex = at;
+        const talk = talks[at];
+        if (talk) this.startCrewTalk(talk.id);
+      } else if (id === 'crew:back') { this.setScreen('main'); }
     }
   }
 
@@ -1367,7 +1764,14 @@ export class Game {
 
   updateOptions() {
     const i = this.input;
-    const n = 8;
+    if (this.guideOpen) {
+      if (i.hit('Escape', 'Tab', 'KeyE', 'Enter', 'Space') || i.mouse.clicked) {
+        this.closeGuide();
+      }
+      return;
+    }
+    // nine settings rows (the last opens the scoring card) + five outfit tabs
+    const n = 14;
     if (i.hit('ArrowUp', 'KeyW')) { this.optIndex = (this.optIndex + n - 1) % n; this.audio.sfx('select'); }
     if (i.hit('ArrowDown', 'KeyS')) { this.optIndex = (this.optIndex + 1) % n; this.audio.sfx('select'); }
     if (i.hit('ArrowLeft', 'KeyA')) this.adjustOption(this.optIndex, -1);
@@ -1381,7 +1785,45 @@ export class Game {
         const key = id.slice(4);
         if (key === 'back') { this.activate('opt:back'); return; }
         if (key === 'reset') { this.activate('opt:reset'); return; }
-        const idx = ['music', 'sfx', 'quality', 'lang', 'shake', 'scan', 'map', 'banter'].indexOf(key);
+        if (key.startsWith('skin:')) {
+          this.setSkin(key.slice(5));
+          this.optTab = 0;
+          this.optIndex = 9;
+          return;
+        }
+        if (key.startsWith('hair:')) {
+          this.setHair(key.slice(5));
+          this.optTab = 1;
+          this.optIndex = 10;
+          return;
+        }
+        if (key.startsWith('shirt:')) {
+          this.setShirt(key.slice(6));
+          this.optTab = 2;
+          this.optIndex = 11;
+          return;
+        }
+        if (key.startsWith('pants:')) {
+          this.setPants(key.slice(6));
+          this.optTab = 3;
+          this.optIndex = 12;
+          return;
+        }
+        if (key.startsWith('board:')) {
+          this.setBoard(key.slice(6));
+          this.optTab = 4;
+          this.optIndex = 13;
+          return;
+        }
+        if (key.startsWith('tab:')) {
+          const tab = clamp(Number(key.slice(4)) || 0, 0, 4);
+          this.optTab = tab;
+          this.optIndex = 9 + tab;
+          this.audio.sfx('select');
+          return;
+        }
+        if (key === 'guide') { this.openGuide(); return; }
+        const idx = ['music', 'sfx', 'quality', 'lang', 'shake', 'scan', 'map', 'banter', 'guide'].indexOf(key);
         if (idx >= 0) { this.optIndex = idx; this.adjustOption(idx, 1); }
       }
     }
@@ -1419,6 +1861,12 @@ export class Game {
       case 5: s.scanlines = !s.scanlines; this.audio.sfx('ui'); break;
       case 6: s.minimap = s.minimap === false; this.audio.sfx('ui'); break;
       case 7: s.banter = s.banter === false; this.audio.sfx('ui'); break;
+      case 8: this.openGuide(); break;
+      case 9: this.optTab = 0; this.cycleSkin(dir); break;
+      case 10: this.optTab = 1; this.cycleHair(dir); break;
+      case 11: this.optTab = 2; this.cycleShirt(dir); break;
+      case 12: this.optTab = 3; this.cyclePants(dir); break;
+      case 13: this.optTab = 4; this.cycleBoard(dir); break;
       default: break;
     }
     this.persist();
@@ -1430,6 +1878,7 @@ export class Game {
     if (id.startsWith('main:')) {
       const key = id.slice(5);
       if (key === 'career') { this.careerIndex = clamp(this.save.chapters, 0, CHAPTERS.length - 1); this.setScreen('career'); }
+      else if (key === 'crew') { this.setScreen('crew'); }
       else if (key === 'world') {
         if (this.save.chapters >= 1 || this.save.postgame) this.setScreen('world');
         else { this.ui.toast('Termine o capítulo 1 pra abrir o arquipélago.', '#ff9f9f'); this.audio.sfx('deny'); }
@@ -1539,6 +1988,11 @@ export class Game {
       return;
     }
     if (id === 'pause:resume') { this.screenName = 'play'; this.audio.sfx('ui'); return; }
+    if (id === 'pause:guide') {
+      this.screenName = 'play';
+      this.openGuide();
+      return;
+    }
     if (id === 'pause:restart') { this.restartRun(); return; }
     if (id === 'pause:quit') { this.quitRun(); return; }
   }
@@ -1548,7 +2002,10 @@ export class Game {
     const c = CHAPTERS[index];
     if (!c) return;
     if (!this.chapterUnlocked(index)) {
-      this.ui.toast('Capítulo bloqueado. Faz o anterior primeiro.', '#ff9f9f');
+      const missing = Math.max(0, this.tideNeed(index) - this.tide());
+      this.ui.toast(index <= this.save.chapters
+        ? `Maré baixa: faltam ${missing}. ${TIDE_HINT}.`
+        : 'Capítulo bloqueado. Faz o anterior primeiro.', '#ff9f9f', 4.4);
       this.audio.sfx('deny');
       return;
     }
@@ -2354,7 +2811,8 @@ export class Game {
       changed = true;
       if (nv >= q.target) {
         this.save.xp += q.reward;
-        this.ui.toast(`MISSÃO: ${q.title} +${q.reward} XP`, '#8ecf63', 4);
+        this.addMare(12, true);
+        this.ui.toast(`MISSÃO: ${q.title} +${q.reward} XP · +12 maré`, '#8ecf63', 4);
         this.audio.sfx('quest');
       }
     }
@@ -2376,16 +2834,16 @@ export class Game {
     if (cfg.goal.type !== 'place') cfg.goal.value = Math.round(cfg.goal.value * fx.goalFactor);
     if (fx.aiBonus) cfg.rivals = (cfg.rivals || []).map((r) => ({ ...r, ai: Math.min(7, (r.ai || 1) + fx.aiBonus) }));
     if (fx.soloRun) cfg.rivals = [];
-    // Career levels are played in periods (first half, half-time, second half)
-    // and were stretched to three times the stage the goal was tuned for, so
-    // each period asks the full authored meta and the deciding period asks a
-    // quarter more: the target never gets thin before the final whistle.
-    // Shorter runs (bonus, daily, parties, events, league, legend) stay one
-    // continuous lap, so their authored target holds for the whole clock.
+    // Career levels are played in two periods (first half and the deciding
+    // second half) with a short half-time. Each period asks the full authored
+    // meta and the second asks a quarter more, so the target never gets thin
+    // before the final whistle. Shorter runs (bonus, daily, parties, events,
+    // league, legend) stay one continuous lap, so their authored target holds
+    // for the whole clock.
     const splitGoal = ['score', 'gates', 'relics', 'pipa', 'surf', 'flags', 'team']
       .includes(cfg.goal.type);
     cfg.periods = (cfg.flow === 'career' && splitGoal)
-      ? clamp(Math.round(fx.periods || 3), 1, 5) : 1;
+      ? clamp(Math.round(fx.periods || 2), 1, 5) : 1;
     if (cfg.periods > 1) {
       // extra periods (mod) share the same bar, so they get a proportional base
       const base = cfg.goal.value * (cfg.periods > 3 ? 3 / cfg.periods : 1);
@@ -2405,8 +2863,9 @@ export class Game {
     const spawn = this.findSpawn(map, map.spawn.x, map.spawn.y, taken);
     taken.push(spawn);
     const player = new Rider(map, {
-      isPlayer: true, name: 'Zel', variant: 'zel',
-      scoreMul: fx.scoreFactor,
+      isPlayer: true, name: this.surferName(), variant: this.skinKey(),
+      hair: this.hairKey(), scoreMul: fx.scoreFactor,
+      shirt: this.shirtKey(), pants: this.pantsKey(), board: this.boardKey(),
       x: spawn.x, y: spawn.y,
     });
     const rivals = (cfg.rivals || []).map((r, i) => {
@@ -2463,6 +2922,8 @@ export class Game {
       gatePos: map.gates[0] || { x: map.w / 2, y: map.h / 2 },
       gateT: 0,
       relics: map.relics.map((r) => ({ ...r, taken: false, respawn: 0 })),
+      shells: this.spawnShells(map, spawn),
+      shellsTaken: 0,
       collected: [],
       gatesPassed: 0,
       relicsTaken: 0,
@@ -2499,6 +2960,7 @@ export class Game {
         : null,
     };
     this.run.camBounds = this.cameraBounds(map);
+    this.run.objectives = this.bonusObjectivesFor(cfg, this.run);
     this.run.noHud = !!fx.noHud;
     this.run.weather = cfg.weather || map.weather || 'sun';
     if (cfg.goal.type === 'pipa') this.spawnKites(this.run);
@@ -2520,6 +2982,12 @@ export class Game {
     }
     this.countdown = 3.4;
     this.tauntCd = 0;
+    // First match on a save opens the scoring card before the whistle: what
+    // scores points and what actually wins the match, once, dismissible. Runs
+    // with an intro show it after the dialogue, so the two never overlap.
+    const firstMatch = !this.save.seenScoring;
+    this.guidePending = firstMatch && !!cfg.intro?.length;
+    this.guideOpen = firstMatch && !this.guidePending;
     this.screenName = 'play';
     this.screenT = 0;
     this.audio.ensure();
@@ -2533,6 +3001,10 @@ export class Game {
       this.ui.say(cfg.intro, () => {
         this.run.phase = 'countdown';
         this.countdown = 3.2;
+        if (this.guidePending) {
+          this.guidePending = false;
+          this.openGuide();
+        }
       }, (choice) => this.applyChoice(choice));
     } else {
       this.ui.dialog = null;
@@ -2649,6 +3121,37 @@ export class Game {
     return 'Termine em 1º lugar contra 3 rivais';
   }
 
+  /* Side objectives: small, readable goals that pay a bonus when they land.
+     They give a run a shape beyond the single win condition, and the HUD can
+     show them ticking off. Story/explore/sandbox modes skip them. */
+  bonusObjectivesFor(cfg, run) {
+    if (['explore', 'sandbox', 'menu'].includes(cfg.flow)) return [];
+    const goal = cfg.goal || {};
+    const list = [
+      { id: 'combo', label: 'COMBO x5', target: 5, bonus: 200,
+        value: () => run.player.bestCombo },
+      { id: 'shells', label: 'CONCHAS', target: 3, bonus: 150,
+        value: () => run.shellsTaken || 0 },
+    ];
+    list.push(goal.type === 'gates'
+      ? { id: 'relics', label: 'RELÍQUIAS', target: 1, bonus: 250,
+        value: () => run.relicsTaken || 0 }
+      : { id: 'gates', label: 'GATES', target: 5, bonus: 150,
+        value: () => run.gatesPassed || 0 });
+    return list.map((o) => ({ ...o, done: false }));
+  }
+
+  checkObjectives(run) {
+    if (!run.objectives) return;
+    for (const o of run.objectives) {
+      if (o.done || o.value() < o.target) continue;
+      o.done = true;
+      run.player.addScore(o.bonus);
+      this.ui.showPopup(`OBJETIVO ${o.label} +${o.bonus}`, '#8ee58e', 1.7);
+      this.audio.sfx('quest');
+    }
+  }
+
   /* ------------------------------------------------- pipa / surf / bandeira */
   spawnKites(run) {
     const map = run.map;
@@ -2731,6 +3234,22 @@ export class Game {
       return;
     }
 
+    // the scoring card freezes the run while it is open, so reading it never
+    // costs the player a gate
+    if (this.guideOpen) {
+      if (i.hit('Escape', 'Tab', 'KeyE', 'Enter', 'Space') || i.mouse.clicked) {
+        this.closeGuide();
+        return;
+      }
+      this.updateCamera(dt);
+      return;
+    }
+
+    if (i.hit('Tab')) {
+      this.openGuide();
+      return;
+    }
+
     if (i.hit('Escape')) {
       this.pauseIndex = 0;
       this.screenName = 'paused';
@@ -2766,6 +3285,7 @@ export class Game {
         run.period++;
         run.time = run.periodLen;
         run.phase = 'race';
+        run.goalHit = false;
         this.ui.showBanner(`${run.period + 1}º TEMPO`, 'segue o jogo', '#ffe066', 2.2);
         this.audio.sfx('gate');
       }
@@ -2787,6 +3307,7 @@ export class Game {
 
     const player = run.player;
     run.elapsed += dt;
+    this.checkObjectives(run);
     const sandbox = run.def.flow === 'sandbox';
     if (run.def.flow !== 'explore' && !sandbox) run.time -= dt;
     if (sandbox) this.updateSandbox(dt);
@@ -2818,9 +3339,13 @@ export class Game {
     player.speedMul = sandbox && (run.needs.energy <= 10 || run.needs.food <= 4) ? 0.72 : 1;
     if (player.boostT <= 0 && i.down('ShiftLeft', 'ShiftRight')) {
       if (player.turbo >= 12) {
-        player.startBoost(() => this.audio.sfx('boost'));
-        this.particles.burst(isoX(player.x, player.y), isoY(player.x, player.y) - 8,
-          'water', 10, { speed: [20, 80], grav: 30, angle: Math.PI * 1.4, spread: 0.7 });
+        if (player.startBoost(() => this.audio.sfx('boost'))) {
+          this.camera.kick(1.6);
+          this.particles.burst(isoX(player.x, player.y), isoY(player.x, player.y) - 8,
+            'water', 16, { speed: [30, 110], grav: 30, angle: Math.PI * 1.4, spread: 0.8 });
+          this.particles.burst(isoX(player.x, player.y), isoY(player.x, player.y) - 14,
+            'star', 6, { grav: -12 });
+        }
       }
     }
     if (i.hit('Space')) {
@@ -2842,7 +3367,7 @@ export class Game {
     }
     if (i.hit('KeyE') && this.tauntCd <= 0 && this.settings.banter !== false) {
       this.tauntCd = 4;
-      this.ui.toast(pick(TAUNTS), '#8fd3e8');
+      this.ui.toast(pick(TAUNTS).replace(/^Cação:/, `${this.surferName()}:`), '#8fd3e8');
       this.audio.sfx('select');
     }
 
@@ -2864,6 +3389,15 @@ export class Game {
           'star', 12, { grav: -30 });
         this.camera.kick(1.2);
       },
+      onChain: (chain, bonus) => {
+        const names = chain.map((c) => c.label).join(' + ');
+        this.ui.showBanner(chain.length === 2 ? 'EMENDOU DUAS!' : `SEQUÊNCIA x${chain.length}!`,
+          `${names} · +${bonus}`, '#ffe066', 1.5);
+        this.audio.sfx('milestone');
+        this.camera.kick(2.2);
+        this.particles.burst(isoX(player.x, player.y), isoY(player.x, player.y) - 18,
+          'star', 18, { grav: -40 });
+      },
       onLand: () => {
         this.audio.sfx('splash');
         this.particles.burst(isoX(player.x, player.y), isoY(player.x, player.y),
@@ -2871,8 +3405,6 @@ export class Game {
       },
     };
 
-    // player's trick timer
-    if (player.trick) player.trick.t += dt;
     player.update(dt, { map: run.map, sea: this.sea, input: dir, canControl, ...env });
     if (run.turboEternal) player.turbo = 100;
     if (player.justLaunched) {
@@ -3032,7 +3564,10 @@ export class Game {
         player.comboUp();
         player.addScore(320 * Math.max(2, player.combo));
         player.turbo = clamp(player.turbo + 22, 0, 100);
-        if (!this.save.relics.includes(rel.id)) this.save.relics.push(rel.id);
+        if (!this.save.relics.includes(rel.id)) {
+          this.save.relics.push(rel.id);
+          this.addMare(25, true);
+        }
         run.collected.push(rel.id);
         if (run.def.flow === 'explore') this.questEvent('relics', 1);
         this.ui.showPopup(RELICS[rel.id]?.name || 'RELÍQUIA', '#b07cff', 1.5);
@@ -3045,6 +3580,27 @@ export class Game {
       void idx;
     });
 
+    // golden shells: a tiny pickup, a tiny dopamine hit
+    if (run.shells) {
+      for (const sh of run.shells) {
+        if (sh.taken) continue;
+        sh.ph += dt;
+        if (Math.hypot(player.x - sh.x, player.y - sh.y) < 0.85) {
+          sh.taken = true;
+          run.shellsTaken = (run.shellsTaken || 0) + 1;
+          this.save.lifetime.shells = (this.save.lifetime.shells || 0) + 1;
+          player.addScore(180 * Math.max(1, player.combo));
+          player.turbo = clamp(player.turbo + 8, 0, 100);
+          this.ui.showPopup(`CONCHA ${run.shellsTaken}/${run.shells.length}`, '#ffd24d', 1.1);
+          this.audio.sfx('coin');
+          this.particles.burst(isoX(sh.x, sh.y), isoY(sh.x, sh.y) - 8,
+            'star', 10, { grav: -18 });
+          this.checkAchievements();
+          this.persist();
+        }
+      }
+    }
+
     // golden modem hunt: one per island, pays XP and counts as a secret
     if (run.modem) {
       run.modem.ph += dt;
@@ -3052,7 +3608,10 @@ export class Game {
         const m = run.modem;
         run.modem = null;
         this.save.modems = this.save.modems || [];
-        if (!this.save.modems.includes(m.mapId)) this.save.modems.push(m.mapId);
+        if (!this.save.modems.includes(m.mapId)) {
+          this.save.modems.push(m.mapId);
+          this.addMare(40, true);
+        }
         this.save.xp += 500;
         const eggs = this.save.eggs = this.save.eggs || [];
         const fresh = !eggs.includes('modem');
@@ -3196,13 +3755,14 @@ export class Game {
       if (run.winPending <= 0) this.finishRun(true);
       return;
     }
-    // Hitting the goal clears the meta, but the match runs to the whistle:
-    // the level is played in periods, so an early goal cannot cut it short.
-    if (!run.goalHit && run.def.goal.type !== 'place' && run.elapsed > 6 && this.goalDone(run)) {
+    // Hitting the period's goal closes it on the spot: no waiting out the
+    // clock, the match moves straight to the next period (or the results).
+    if (!run.goalHit && run.elapsed > 3 && this.periodGoalHit(run)) {
       run.goalHit = true;
-      this.ui.showBanner('META BATIDA!', run.periods > 1
-        ? 'agora soma nos tempos' : 'segura o ritmo até o apito', '#8ecf63', 2.2);
+      this.ui.showPopup('META BATIDA!', '#8ecf63', 1.4);
       this.audio.sfx('quest');
+      this.endPeriod();
+      return;
     }
     if (run.time <= 0) {
       run.time = 0;
@@ -3388,6 +3948,22 @@ export class Game {
       'water', 22, { speed: [30, 120], grav: 140 });
   }
 
+  /* the current period's slice of the goal — the same number the HUD meter uses */
+  periodGoal(run) {
+    const g = run.def.goal;
+    if ((run.periods || 1) <= 1) return g.value;
+    return Math.max(1, g.per?.[run.period] ?? Math.ceil(g.value / run.periods));
+  }
+
+  periodGoalHit(run) {
+    const g = run.def.goal;
+    // place goals are judged at the whistle: cutting the race early would
+    // freeze a podium position the player only holds for a moment
+    if (g.type === 'place') return false;
+    if ((run.periods || 1) <= 1) return this.goalDone(run);
+    return this.periodProgress(run) - run.periodBase >= this.periodGoal(run);
+  }
+
   goalDone(run) {
     const g = run.def.goal;
     if (g.type === 'score') return run.player.score >= g.value;
@@ -3491,6 +4067,20 @@ export class Game {
     if (goal.type !== 'place' && run.periods > 1) stars = wonPeriods;
     if (!win) stars = Math.min(stars, 1);
 
+    // maré: the long-game reputation. Winning still pays the most, but every
+    // mode feeds it, so a player who only grinds the story has to go outside.
+    let mare = 0;
+    if (def.flow === 'career') mare = win ? 60 + stars * 20 : 12;
+    else if (def.flow === 'legend') mare = win ? 70 : 12;
+    else if (def.flow === 'hangout') mare = win ? 40 : 8;
+    else if (def.flow === 'daily') mare = win ? 45 : 8;
+    else if (def.flow === 'holiday') mare = win ? 45 : 8;
+    else if (def.flow === 'bonus') mare = win ? 35 : 8;
+    else if (def.flow === 'event') mare = win ? 30 : 6;
+    else if (def.flow === 'heat') mare = win ? 15 : 4;
+    else if (def.flow === 'league') mare = win ? 25 : 5;
+    if (mare > 0) this.addMare(mare, true);
+
     let reward = '';
     let xp = 0;
     if (def.flow === 'career') {
@@ -3508,16 +4098,19 @@ export class Game {
           this.save.chapters = Math.min(CHAPTERS.length, def.chapterIndex + 1);
           if (this.save.chapters >= CHAPTERS.length && !this.save.postgame) {
             this.save.postgame = true;
-            reward = 'PÓS-GAME LIBERADO: A LENDA ZEL';
+            reward = 'PÓS-GAME LIBERADO: A LENDA';
           } else if (def.chapterIndex + 1 < CHAPTERS.length) {
-            reward = `CAPÍTULO ${def.chapterIndex + 2} DESBLOQUEADO`;
+            const next = def.chapterIndex + 1;
+            reward = this.tideMet(next)
+              ? `CAPÍTULO ${next + 1} DESBLOQUEADO`
+              : `CAPÍTULO ${next + 1} ABERTO · PEDE MARÉ ${this.tide()}/${this.tideNeed(next)}`;
           }
         } else {
           reward = 'CAPÍTULO REJOGADO. AINDA CONTA.';
         }
         if (def.chapterIndex === CHAPTERS.length - 1) {
           this.save.postgame = true;
-          reward = 'PÓS-GAME LIBERADO: A LENDA ZEL';
+          reward = 'PÓS-GAME LIBERADO: A LENDA';
         }
       } else {
         reward = 'Tenta de novo. O mar não julga.';
@@ -3663,6 +4256,7 @@ export class Game {
     const lt = this.save.lifetime;
     lt.gates += p.gates;
     lt.relics += p.relics;
+    lt.shells = (lt.shells || 0) + (run.shellsTaken || 0);
     lt.bails += p.bails;
     lt.score += Math.round(p.score);
     this.persist();
@@ -3676,7 +4270,7 @@ export class Game {
     this.result = {
       win, title: def.title, score: Math.round(p.score), pos, total,
       bestCombo: p.bestCombo, gates: p.gates, relics: p.relics, bails: p.bails,
-      pipas: p.pipas, waves: p.waves,
+      pipas: p.pipas, waves: p.waves, shells: run.shellsTaken || 0,
       flags: run.flags ? { ...run.flags.score } : null,
       milestones: run.milestone || 0,
       goalLine: win ? 'Objetivo cumprido.' : `Objetivo: ${this.goalText({
@@ -3684,7 +4278,7 @@ export class Game {
       })}`.replace('Faça', 'fazer').replace('Passe', 'passar')
         .replace('Colete', 'coletar').replace('Capture', 'capturar')
         .replace('Corte', 'cortar').replace('Surfe', 'surfar'),
-      reward, stars,
+      reward, stars, mare, mareTotal: this.tide(),
       best: def.flow === 'career'
         ? this.bestOf(CHAPTERS[def.chapterIndex].id)
         : def.flow === 'heat' ? this.mapBest(run.map.id)
@@ -3712,17 +4306,39 @@ export class Game {
 
   updatePaused() {
     const i = this.input;
+    const items = PAUSE_ITEMS;
     if (i.hit('Escape')) { this.screenName = 'play'; this.audio.sfx('ui'); return; }
-    if (i.hit('ArrowUp', 'KeyW')) { this.pauseIndex = (this.pauseIndex + 2) % 3; this.audio.sfx('select'); }
-    if (i.hit('ArrowDown', 'KeyS')) { this.pauseIndex = (this.pauseIndex + 1) % 3; this.audio.sfx('select'); }
+    if (i.hit('ArrowUp', 'KeyW')) {
+      this.pauseIndex = (this.pauseIndex + items.length - 1) % items.length;
+      this.audio.sfx('select');
+    }
+    if (i.hit('ArrowDown', 'KeyS')) {
+      this.pauseIndex = (this.pauseIndex + 1) % items.length;
+      this.audio.sfx('select');
+    }
     if (i.hit('Enter', 'KeyE', 'Space')) {
-      this.activate(['pause:resume', 'pause:restart', 'pause:quit'][this.pauseIndex]);
+      this.activate(items[this.pauseIndex]);
       return;
     }
     if (i.mouse.clicked) {
       const id = this.ui.hit(i.mouse.x, i.mouse.y);
       if (id) this.activate(id);
     }
+  }
+
+  /* --------------------------------------------------------- scoring card */
+  openGuide() {
+    this.guideOpen = true;
+    this.audio.sfx('select');
+    if (!this.save.seenScoring) {
+      this.save.seenScoring = true;
+      this.persist();
+    }
+  }
+
+  closeGuide() {
+    this.guideOpen = false;
+    this.audio.sfx('ui');
   }
 
   updateResults(dt) {
@@ -3893,6 +4509,10 @@ export class Game {
         this.ui.drawTitle(ctx, this);
         this.ui.drawCRT(wctx, this, false);
         break;
+      case 'name':
+        this.ui.drawName(ctx, this);
+        this.ui.drawCRT(wctx, this, false);
+        break;
       case 'main':
         // world fills the whole stage; the menu sits in the 640x360 safe frame
         this.uiBegin(ctx);
@@ -3902,6 +4522,11 @@ export class Game {
         break;
       case 'career':
         this.ui.drawCareer(ctx, this);
+        this.ui.drawCRT(wctx, this, false);
+        break;
+      case 'crew':
+        this.ui.drawCrew(ctx, this);
+        if (this.ui.active) this.ui.drawDialog(ctx, this);
         this.ui.drawCRT(wctx, this, false);
         break;
       case 'maps':
@@ -3930,6 +4555,7 @@ export class Game {
         break;
       case 'options':
         this.ui.drawOptions(ctx, this);
+        if (this.guideOpen) this.ui.drawGuide(ctx, this);
         this.ui.drawCRT(wctx, this, false);
         break;
       case 'play': this.renderWorldUI(ctx, false); break;
@@ -3970,13 +4596,57 @@ export class Game {
     const map = run.map;
     const theme = map.themeDef;
     const t = frozen ? this.time * 0.4 : this.time;
-    this.sea.drawBackdrop(ctx, theme);
+    this.sea.drawBackdrop(ctx, theme, { themeId: map.theme, cam: this.camera });
     this.drawMap(ctx, map, theme, t, run, frozen);
+    // warm sun / cool shade grade across the whole island
+    this.drawColorGrade(ctx, theme);
+    // Dynamic light map (Journey to the Skies): pools of warm/cold light cut
+    // through the night and storm gloom before the sky and weather go on top.
+    this.drawLighting(ctx, run);
     this.sea.drawWeather(ctx, theme);
     this.drawAtmosphere(ctx, run);
     if (!frozen && run.phase !== 'epilogue') this.drawSpeedFX(ctx, run.player);
     if (!frozen) this.sea.drawRogue(ctx);
     this.ui.drawCRT(ctx, this, !frozen);
+  }
+
+  /** Underwater grade: the world is lit from the surface, so the top of the
+      frame is cool and bright and the bottom sinks into deep blue. Built once
+      per theme/viewport instead of every frame. */
+  drawColorGrade(ctx, theme) {
+    const key = `${VIEW.W}x${VIEW.H}|${theme.deep || ''}|${theme.ui || ''}`;
+    if (this._gradeKey !== key) {
+      this._gradeKey = key;
+      const g = ctx.createLinearGradient(0, 0, 0, VIEW.H);
+      g.addColorStop(0, 'rgba(214,255,250,0.10)');
+      g.addColorStop(0.36, 'rgba(100,220,220,0.02)');
+      g.addColorStop(1, 'rgba(10,64,96,0.10)');
+      this._gradeLinear = g;
+      // The overhead glow is sunlight through the surface: use the bright
+      // theme accent, never the deep water colour, or the whole frame goes navy.
+      const lit = theme.ui || '#8fe0ff';
+      const rgb = parseInt(lit.slice(1), 16);
+      const sr = (rgb >> 16) & 255, sg = (rgb >> 8) & 255, sb = rgb & 255;
+      const dr = Math.round((sr + 255) / 2), dg = Math.round((sg + 255) / 2), db = Math.round((sb + 255) / 2);
+      // the surface is a wide glow overhead, not a sun on the horizon
+      const glow = ctx.createRadialGradient(
+        VIEW.W / 2, -VIEW.H * 0.25, 0, VIEW.W / 2, -VIEW.H * 0.25, VIEW.H * 1.25);
+      glow.addColorStop(0, `rgba(${dr},${dg},${db},0.24)`);
+      glow.addColorStop(0.55, `rgba(${dr},${dg},${db},0.10)`);
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      this._gradeSun = glow;
+      const v = ctx.createRadialGradient(VIEW.W / 2, VIEW.H * 0.42, Math.min(VIEW.W, VIEW.H) * 0.30,
+        VIEW.W / 2, VIEW.H * 0.42, Math.max(VIEW.W, VIEW.H) * 0.74);
+      v.addColorStop(0, 'rgba(4,20,38,0)');
+      v.addColorStop(1, 'rgba(2,14,30,0.12)');
+      this._gradeVig = v;
+    }
+    ctx.fillStyle = this._gradeLinear;
+    ctx.fillRect(0, 0, VIEW.W, VIEW.H);
+    ctx.fillStyle = this._gradeSun;
+    ctx.fillRect(0, 0, VIEW.W, VIEW.H);
+    ctx.fillStyle = this._gradeVig;
+    ctx.fillRect(0, 0, VIEW.W, VIEW.H);
   }
 
   // HUD, countdown, banners and dialogue go on the crisp layer, after the
@@ -3993,6 +4663,7 @@ export class Game {
     }
     this.ui.drawBanner(ctx);
     if (this.ui.active) this.ui.drawDialog(ctx, this);
+    if (this.guideOpen) this.ui.drawGuide(ctx, this);
     this.uiEnd(ctx);
   }
 
@@ -4019,133 +4690,11 @@ export class Game {
   drawMap(ctx, map, theme, t, run, frozen) {
     const cam = this.camera;
     const vis = this.visibleTileRange(map, cam, 96);
-    const water = theme.water;
-    const shallow = theme.shallow;
-    const deck = theme.deck;
-
-    // open sea apron: keeps the arena floating in water instead of ending in the void
-    const pad = 3;
-    const ay0 = Math.max(-pad, vis.y0 - 2), ay1 = Math.min(map.h + pad, vis.y1 + 2);
-    const ax0 = Math.max(-pad, vis.x0 - 2), ax1 = Math.min(map.w + pad, vis.x1 + 2);
-    for (let y = ay0; y < ay1; y++) {
-      for (let x = ax0; x < ax1; x++) {
-        if (x >= 0 && y >= 0 && x < map.w && y < map.h) continue;
-        const sx = isoX(x, y) - cam.x + VIEW.W / 2 + cam.ox;
-        const sy = isoY(x, y) - cam.y + VIEW.H / 2 + cam.oy;
-        if (sx < -60 || sx > VIEW.W + 60 || sy < -70 || sy > VIEW.H + 70) continue;
-        const name = water[Math.floor(t * 3 + (x * 2 + y * 3)) % water.length];
-        this.art.drawSurf(ctx, name, sx - 24, sy - 12, { anchor: 'topleft' });
-        // deeper, colder water outside the deck (no save/restore: this runs
-        // for every apron tile every frame)
-        ctx.fillStyle = 'rgba(5,18,42,0.30)';
-        ctx.beginPath();
-        ctx.moveTo(sx, sy - 12);
-        ctx.lineTo(sx + 24, sy);
-        ctx.lineTo(sx, sy + 12);
-        ctx.lineTo(sx - 24, sy);
-        ctx.closePath();
-        ctx.fill();
-        const shore = x === -1 || y === -1 || x === map.w || y === map.h;
-        if (shore || (x * 11 + y * 7 + Math.floor(t * 1.2)) % 17 === 0) {
-          this.art.drawSurf(ctx, 'foam' + ((x + y) % 2), sx, sy + 2, {
-            anchor: 'center', alpha: shore ? 0.42 : 0.28, scale: 0.85,
-          });
-        }
-      }
-    }
-
-    // ground pass
-    for (let y = vis.y0; y < vis.y1; y++) {
-      const row = map.rows[y];
-      for (let x = vis.x0; x < vis.x1; x++) {
-        const ch = row[x];
-        const wx = isoX(x, y);
-        const wy = isoY(x, y);
-        const sx = wx - cam.x + VIEW.W / 2 + cam.ox;
-        const sy = wy - cam.y + VIEW.H / 2 + cam.oy;
-        if (sx < -70 || sx > VIEW.W + 70 || sy < -90 || sy > VIEW.H + 90) continue;
-        let name = null;
-        if (ch === 'W') name = water[Math.floor(t * 4 + (x * 2 + y * 3)) % water.length];
-        else if (ch === 'w') name = shallow[Math.floor(t * 3 + (x + y)) % shallow.length];
-        else if (ch === 'D' || ch === 'd') name = deck[(x + y) % deck.length];
-        else if (ch === 'P') name = 'wood';
-        else if (ch === 'G') name = 'grate';
-        else if (ch === 'S') name = 'sand';
-        else if (ch === 'I') name = 'ice';
-        else if (ch === 'g') name = 'deck0';
-        else if (ch === 'r') name = 'deck1';
-        else if (ch === 'p') name = 'grate';
-        else if (ch === 'f') name = 'wood';
-        else if (ch === 't') name = 'deck0';
-        else if (ch === 'R' || ch === 'M') name = theme.deck[0];
-        const habboName = (ch === 'R' || ch === 'M') ? null : (HABBO_FLOORS[map.theme] || {})[ch];
-        if (name) {
-          if (!(habboName && this.art.drawIsoTile(ctx, habboName, sx - 24, sy - 12))) {
-            this.art.drawSurf(ctx, name, sx - 24, sy - 12, { anchor: 'topleft' });
-          }
-        } else if (ch === 'X') {
-          this.art.drawSurf(ctx, theme.deck[0], sx - 24, sy - 12, { anchor: 'topleft' });
-        }
-        const tint = ch === 'g' ? 'rgba(54,112,62,0.38)' : ch === 'r' ? 'rgba(62,70,86,0.46)'
-          : ch === 'p' ? 'rgba(168,150,126,0.24)' : ch === 'f' ? 'rgba(126,78,42,0.26)'
-            : ch === 't' ? 'rgba(92,134,170,0.22)' : null;
-        if (tint) {
-          ctx.fillStyle = tint;
-          ctx.beginPath();
-          ctx.moveTo(sx, sy - 12); ctx.lineTo(sx + 24, sy);
-          ctx.lineTo(sx, sy + 12); ctx.lineTo(sx - 24, sy);
-          ctx.closePath();
-          ctx.fill();
-        }
-        // moving swell lines + foam sparkle on the water. Shallow tiles get
-        // stronger caustics; deep tiles get a cold depth wash underneath.
-        if (ch === 'W' || ch === 'w') {
-          const phase = t * 1.35 + x * 0.61 + y * 0.43;
-          if (ch === 'W') {
-            ctx.fillStyle = 'rgba(3,18,42,0.10)';
-            ctx.beginPath();
-            ctx.moveTo(sx, sy - 12); ctx.lineTo(sx + 24, sy);
-            ctx.lineTo(sx, sy + 12); ctx.lineTo(sx - 24, sy);
-            ctx.closePath(); ctx.fill();
-          }
-          // Constant fill plus an alpha change: building a fresh rgba() string
-          // for every tile every frame was pure garbage-collector food.
-          const glint = Math.max(0.012, (ch === 'w' ? 0.055 : 0.036)
-            + Math.sin(phase * 1.8) * (ch === 'w' ? 0.022 : 0.014));
-          ctx.fillStyle = '#e4faff';
-          ctx.globalAlpha = glint;
-          ctx.beginPath();
-          ctx.moveTo(sx, sy - 12); ctx.lineTo(sx + 24, sy);
-          ctx.lineTo(sx, sy + 12); ctx.lineTo(sx - 24, sy);
-          ctx.closePath(); ctx.fill();
-          ctx.globalAlpha = 1;
-          // thin caustic arcs drift across the tile (skipped on the potato tier)
-          const caustic = Math.sin(phase * 2.1);
-          if (caustic > 0.25 && this.perfLevel > 0) {
-            ctx.globalAlpha = 0.08 + caustic * 0.10;
-            ctx.strokeStyle = '#e9fbff';
-            ctx.beginPath();
-            ctx.ellipse(sx - 4, sy + 1, 9, 3, -0.12, 0.1, Math.PI * 0.9);
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.ellipse(sx + 5, sy - 2, 6, 2, 0.18, Math.PI * 0.15, Math.PI * 0.85);
-            ctx.stroke();
-            ctx.globalAlpha = 1;
-          }
-          const swell = Math.sin(x * 0.62 + y * 0.31 - t * 1.7)
-            + Math.sin(y * 0.5 - t * 0.9 + x * 0.1) * 0.6;
-          if (swell > 1.18) {
-            this.art.drawSurf(ctx, 'foam' + ((x + y) % 2), sx, sy + 2, {
-              anchor: 'center', alpha: 0.5, scale: 0.9,
-            });
-          } else if ((x * 7 + y * 13 + Math.floor(t * 1.4)) % 29 === 0) {
-            this.art.drawSurf(ctx, 'foam' + ((x + y) % 2), sx, sy + 3, {
-              anchor: 'center', alpha: 0.28, scale: 0.7,
-            });
-          }
-        }
-      }
-    }
+    // Terrain (apron, ground tiles, coastal shelves, reef dressing) lives in
+    // world.js now: one call keeps map rendering and tile detail together.
+    this.worldRenderer.drawTerrain(ctx, map, theme, cam, t, {
+      vis, perf: this.perfLevel,
+    });
 
     // depth-sorted props, walls and riders. Reuse the sort buffer so a busy
     // frame does not allocate a fresh array every tick.
@@ -4161,8 +4710,7 @@ export class Game {
         if (sx < -80 || sx > VIEW.W + 80 || sy < -100 || sy > VIEW.H + 100) continue;
         items.push({
           d: x + y,
-          draw: () => this.art.drawSurf(ctx, theme.wall[(x + y) % theme.wall.length],
-            sx - 24, sy - 12, { anchor: 'topleft' }),
+          draw: () => this.worldRenderer.drawCliff(ctx, theme, sx, sy, x, y, map),
         });
       }
     }
@@ -4178,8 +4726,8 @@ export class Game {
           if (p.solid) this.drawShadow(ctx, sx, sy + 2, 11, 4);
           const bob = (p.kind === 'swan' || p.kind.startsWith('buoy'))
             ? Math.sin(t * 2 + p.gx * 1.3) * 2 : 0;
-          if (p.kind === 'ramp' || p.kind === 'ramp_wood') this.art.drawSurf(ctx, theme.ramp,
-            sx, sy + 7, { anchor: 'bottom', flip: !!p.flip });
+          if (p.kind === 'ramp' || p.kind === 'ramp_wood') this.worldRenderer.drawRamp(
+            ctx, theme, sx, sy, false, !!p.flip);
           else if (this.drawTownProp(ctx, p, sx, sy, t, map.theme)) { /* painted here */ }
           else this.art.drawAny(ctx, p.kind, sx, sy + 7 + bob, {
             anchor: 'bottom', flip: !!p.flip, scale: p.scale || 1,
@@ -4198,8 +4746,7 @@ export class Game {
         const sy = wy - cam.y + VIEW.H / 2 + cam.oy;
         items.push({
           d: x + y + 0.3,
-          draw: () => this.art.drawSurf(ctx, ch === 'M' ? 'ramp_metal' : theme.ramp,
-            sx, sy + 8, { anchor: 'bottom', scale: 0.92 }),
+          draw: () => this.worldRenderer.drawRamp(ctx, theme, sx, sy, ch === 'M'),
         });
       }
     }
@@ -4225,6 +4772,47 @@ export class Game {
           this.art.drawSurf(ctx, 'gate', sx, sy + 4, { anchor: 'bottom', alpha: 0.98 });
         },
       });
+    }
+
+    // golden shells
+    if (!frozen && run.shells) {
+      for (const sh of run.shells) {
+        if (sh.taken) continue;
+        const sx = isoX(sh.x, sh.y) - cam.x + VIEW.W / 2 + cam.ox;
+        const sy = isoY(sh.x, sh.y) - cam.y + VIEW.H / 2 + cam.oy + Math.sin(t * 2.6 + sh.ph) * 2;
+        items.push({
+          d: sh.x + sh.y + 0.32,
+          draw: () => {
+            ctx.globalAlpha = 0.22 + Math.sin(t * 3 + sh.ph) * 0.08;
+            ctx.fillStyle = '#ffd24d';
+            ctx.beginPath();
+            ctx.ellipse(sx, sy + 1, 9, 4, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+            // scallop fan: warm gold with a bright ridge
+            ctx.fillStyle = '#c98a3c';
+            ctx.fillRect(sx - 2, sy - 2, 4, 3);
+            ctx.fillStyle = '#ffd24d';
+            ctx.beginPath();
+            ctx.moveTo(sx, sy + 1);
+            ctx.lineTo(sx - 7, sy - 5);
+            ctx.quadraticCurveTo(sx - 4, sy - 11, sx, sy - 9);
+            ctx.quadraticCurveTo(sx + 4, sy - 11, sx + 7, sy - 5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#fff3c4';
+            ctx.lineWidth = 1;
+            for (let k = -1; k <= 1; k++) {
+              ctx.beginPath();
+              ctx.moveTo(sx, sy);
+              ctx.lineTo(sx + k * 6, sy - 8);
+              ctx.stroke();
+            }
+            ctx.fillStyle = '#fffbe8';
+            ctx.fillRect(Math.round(sx + 5), Math.round(sy - 10), 1, 1);
+          },
+        });
+      }
     }
 
     // relics
@@ -4420,15 +5008,46 @@ export class Game {
     const kind = p.kind;
     const y = sy + 7 + (p.kind === 'swan' ? Math.sin(t * 2) * 2 : 0);
     ctx.save();
-    let habbo = HABBO_PROPS[kind];
-    if (kind === 'chair' && (themeId === 'pool' || themeId === 'sun' || themeId === 'ice')) habbo = 'pool-chair';
-    if (kind === 'barrel' && (themeId === 'storm' || themeId === 'dust')) habbo = 'grunge-barrel';
-    if (habbo && !p.solid) this.drawShadow(ctx, sx, y, 9, 3);
-    if (habbo && this.art.drawHabboProp(ctx, habbo, sx, y, {
-      scale: p.scale || HABBO_PROP_SCALE[habbo] || 0.4, flip: !!p.flip,
-    })) {
+    // Oceanidatic-style pixel palms and stumps, grown from the terrain palette.
+    if (kind === 'tree_palm' || kind === 'palm') {
+      if (!p.solid) this.drawShadow(ctx, sx, y + 2, 14, 4);
+      this.art.drawPalm(ctx, sx, y, {
+        scale: p.scale || 0.62, flip: !!p.flip, theme: themeId,
+      });
       ctx.restore();
       return true;
+    }
+    if (kind === 'tiki') {
+      if (!p.solid) this.drawShadow(ctx, sx, y + 1, 10, 3);
+      this.art.drawStump(ctx, sx, y - 6, { scale: 0.72, flip: !!p.flip, theme: themeId });
+      const flame = 0.6 + Math.sin(t * 7 + p.gx) * 0.2;
+      ctx.fillStyle = `rgba(255,190,90,${0.55 + flame * 0.3})`;
+      ctx.beginPath(); ctx.ellipse(sx, y - 15, 2.5, 4 + flame, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      return true;
+    }
+    if (kind === 'hammock') {
+      ctx.strokeStyle = '#8a6b45';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(sx - 18, y - 16); ctx.quadraticCurveTo(sx, y - 5, sx + 18, y - 16);
+      ctx.stroke();
+      ctx.fillStyle = '#e8d7ad';
+      ctx.beginPath();
+      ctx.moveTo(sx - 16, y - 15); ctx.quadraticCurveTo(sx, y - 6, sx + 16, y - 15);
+      ctx.lineTo(sx + 14, y - 12); ctx.quadraticCurveTo(sx, y - 3, sx - 14, y - 12);
+      ctx.closePath(); ctx.fill();
+      ctx.restore(); return true;
+    }
+    if (kind === 'hoop') {
+      ctx.strokeStyle = '#c96b3f';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(sx, y - 22, 8, 10, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#dfe6ea';
+      ctx.beginPath();
+      ctx.moveTo(sx - 8, y - 13); ctx.lineTo(sx + 8, y - 13);
+      ctx.lineTo(sx + 5, y - 9); ctx.lineTo(sx - 5, y - 9); ctx.closePath(); ctx.fill();
+      ctx.restore(); return true;
     }
     if (kind === 'awning') {
       const w = (p.w || 3) * 15;
@@ -4510,6 +5129,59 @@ export class Game {
     return false;
   }
 
+  /** Oceanidatic light map: darkness with soft holes and coloured bloom */
+  drawLighting(ctx, run) {
+    if (!run) return;
+    this.lighting.quality = this.perfLevel === 0 ? 'off' : 'full';
+    if (this.lighting.quality === 'off') return;
+    const sandbox = run.def.flow === 'sandbox';
+    const weather = run.weather || run.map.weather;
+    let hour = 12;
+    if (sandbox) hour = this.hourNow();
+    else if (weather === 'night' || weather === 'glitch') hour = 22;
+    else if (weather === 'dusk') hour = 18.5;
+    else if (weather === 'snow') hour = 15;
+    else if (weather === 'storm') hour = 17;
+    const night = hour >= 19.6 || hour < 5.2;
+    const dusk = hour >= 17.2 && hour < 19.6;
+    const dawn = hour >= 5.2 && hour < 7.2;
+    // the same curve Oceanidatic uses: deep blue nights, soft dusk, haze
+    let darkness = night ? 0.52 : dusk ? 0.20 : dawn ? 0.10 : 0;
+    if (weather === 'storm' || weather === 'rain') darkness = Math.max(darkness, 0.24);
+    if (weather === 'snow') darkness = Math.max(darkness, 0.08);
+    if (darkness < 0.02) return;
+
+    const cam = this.camera;
+    const sources = [];
+    const add = (wx, wy, r, a, color, flicker) => {
+      if (sources.length >= 26) return;
+      const sx = isoX(wx, wy) - cam.x + VIEW.W / 2 + cam.ox;
+      const sy = isoY(wx, wy) - cam.y + VIEW.H / 2 + cam.oy;
+      if (sx < -r || sx > VIEW.W + r || sy < -r || sy > VIEW.H + r) return;
+      sources.push({ x: sx, y: sy, r, a, color, flicker, seed: wx * 3.1 + wy * 1.7 });
+    };
+
+    if (run.player) add(run.player.x, run.player.y - 0.4, 132, 0.9, 'rgba(255,236,180,ALPHA)', true);
+    if (run.gatePos) add(run.gatePos.x, run.gatePos.y - 0.3, 104, 0.8, 'rgba(255,214,110,ALPHA)', true);
+    if (run.shells) {
+      for (const sh of run.shells) {
+        if (!sh.taken) add(sh.x, sh.y - 0.2, 62, 0.7, 'rgba(160,232,255,ALPHA)', true);
+      }
+    }
+    const beacon = run.map.beacon;
+    if (beacon) add(beacon.x, beacon.y - 0.8, 150, 0.95, 'rgba(255,238,150,ALPHA)', true);
+    for (const p of run.map.props) {
+      if (p.kind === 'floodlight') add(p.gx, p.gy - 0.4, 96, 0.85, 'rgba(255,236,170,ALPHA)', false);
+      else if (p.kind === 'campfire') add(p.gx, p.gy - 0.2, 108, 0.95, 'rgba(255,190,110,ALPHA)', true);
+      else if (p.kind === 'lantern' || p.kind === 'tiki') {
+        add(p.gx, p.gy - 0.35, 76, 0.85, 'rgba(255,190,110,ALPHA)', true);
+      } else if (p.kind === 'lighthouse') {
+        add(p.gx, p.gy - 0.9, 150, 0.9, 'rgba(255,240,180,ALPHA)', true);
+      }
+    }
+    this.lighting.draw(ctx, darkness, sources);
+  }
+
   drawAtmosphere(ctx, run) {
     if (!run) return;
     const sandbox = run.def.flow === 'sandbox';
@@ -4583,6 +5255,75 @@ export class Game {
       ctx.stroke();
     }
     ctx.restore();
+
+    // god rays: wide, slow shafts of sunlight raking across the bay
+    if ((!night || dusk) && weather === 'sun' && this.perfLevel > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      for (let i = 0; i < 4; i++) {
+        const sway = Math.sin(t * 0.18 + i * 1.4) * 26;
+        const top = -40 + i * 6;
+        const bx = 120 + i * 128 + sway;
+        const spread = 46 + i * 12;
+        const a = 0.028 + 0.014 * Math.sin(t * 0.4 + i * 2.1);
+        ctx.fillStyle = `rgba(255,244,190,${a.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(bx, top);
+        ctx.lineTo(bx + 26, top);
+        ctx.lineTo(bx + spread + 80, VIEW.H * 0.72);
+        ctx.lineTo(bx + spread + 18, VIEW.H * 0.72);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // drifting cloud shadows keep the open sea from feeling static
+    if (this.perfLevel > 0 && weather !== 'storm') {
+      ctx.save();
+      ctx.globalAlpha = night ? 0.05 : 0.045;
+      ctx.fillStyle = night ? '#0a1230' : '#0d2a44';
+      for (let i = 0; i < 3; i++) {
+        const cx = ((t * (5 + i * 3) + i * 260) % (VIEW.W + 320)) - 160;
+        const cy = 96 + i * 74 + Math.sin(t * 0.22 + i) * 12;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 120 + i * 26, 30 + i * 6, -0.16, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // gulls and water sparkle: small life signs, only on the fast tier
+    if (!night && this.perfLevel > 1) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(24,38,62,0.42)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 4; i++) {
+        const gx = ((t * (16 + i * 5) + i * 190) % (VIEW.W + 140)) - 70;
+        const gy = 58 + i * 33 + Math.sin(t * 0.9 + i * 1.7) * 7;
+        const flap = Math.sin(t * 6 + i) * 3;
+        const dir = i % 2 ? 1 : -1;
+        ctx.beginPath();
+        ctx.moveTo(gx - 7, gy + flap);
+        ctx.quadraticCurveTo(gx - 3, gy - 2, gx, gy);
+        ctx.quadraticCurveTo(gx + 3, gy - 2, gx + 7, gy + flap);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(gx + dir * 7, gy + flap);
+        ctx.lineTo(gx + dir * 10, gy + flap + 2);
+        ctx.stroke();
+      }
+      ctx.globalCompositeOperation = 'screen';
+      ctx.fillStyle = '#f4feff';
+      for (let i = 0; i < 16; i++) {
+        const sx = (i * 73 + Math.sin(t * 0.7 + i) * 18) % VIEW.W;
+        const sy = 170 + (i * 37 + Math.cos(t * 0.9 + i * 2) * 10) % 150;
+        const tw = 0.5 + 0.5 * Math.sin(t * 3.1 + i * 1.9);
+        ctx.globalAlpha = tw * tw * 0.5;
+        ctx.fillRect(Math.round(sx), Math.round(sy), tw > 0.7 ? 2 : 1, 1);
+      }
+      ctx.restore();
+    }
 
     // luzes quentes da vila ao anoitecer
     if (night || dusk) {

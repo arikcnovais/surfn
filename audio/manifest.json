@@ -1,303 +1,207 @@
 {
   "music": [
     {
-      "id": "glorious-morning",
-      "file": "music/glorious-morning.mp3",
-      "title": "Glorious Morning",
-      "artist": "Waterflame",
-      "year": "2007",
-      "license": "CC BY-NC-SA 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
-      "source": "https://www.newgrounds.com/audio/listen/91476"
+      "id": "bossa-mad",
+      "file": "music/mad-bossa.ogg",
+      "title": "Mad Bossa",
+      "artist": "Spring Spring (Julie Damsgaard)",
+      "year": "2021",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/mad-bossa"
     },
     {
-      "id": "jumper",
-      "file": "music/jumper-newgrounds.mp3",
-      "title": "Jumper",
-      "artist": "Waterflame",
-      "year": "2008",
-      "license": "CC BY-NC-SA 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
-      "source": "https://www.newgrounds.com/audio/listen/168734"
+      "id": "bossa-way",
+      "file": "music/along-the-way.ogg",
+      "title": "Along the Way",
+      "artist": "congusbongus",
+      "year": "2023",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://opengameart.org/content/along-the-way"
     },
     {
-      "id": "rose-at-midnight",
-      "file": "music/rose-at-midnight.mp3",
-      "title": "Rose at Midnight (BLACK ROSE Ver.)",
-      "artist": "NemesisTheory",
-      "year": "2023 (original 2008)",
-      "license": "CC BY 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
-      "source": "https://www.newgrounds.com/audio/listen/1268622"
+      "id": "surf-ukele",
+      "file": "music/ukele-island.mp3",
+      "title": "Happy Ukelele Island Surfing Theme",
+      "artist": "Tarush Singhal",
+      "year": "2022",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/happy-ukelele-island-surfing-theme"
     },
     {
-      "id": "electronaut",
-      "file": "music/electronaut.ogg",
-      "title": "Electronaut",
-      "artist": "Aerologic",
-      "year": "2001-2013",
-      "license": "CC BY-NC 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-nc/3.0/",
-      "source": "https://archive.org/details/toulp6"
+      "id": "funky-house",
+      "file": "music/funky-house.mp3",
+      "title": "Funky House",
+      "artist": "Of Far Different Nature",
+      "year": "2019",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/funky-house"
     },
     {
-      "id": "rose-at-nightfall",
-      "file": "music/rose-at-nightfall-black-rose.mp3",
-      "title": "Rose at Nightfall (BLACK ROSE Ver.)",
-      "artist": "Legendary x NemesisTheory",
-      "year": "2025",
-      "license": "CC BY 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
-      "source": "https://www.newgrounds.com/audio/listen/1444286"
-    },
-    {
-      "id": "rose-at-twilight",
-      "file": "music/rose-at-twilight-black-rose.mp3",
-      "title": "Rose at Twilight (BLACK ROSE Ver.)",
-      "artist": "Legendary x NemesisTheory",
-      "year": "2026",
-      "license": "CC BY-SA 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-      "source": "https://www.newgrounds.com/audio/listen/1508320"
-    },
-    {
-      "id": "ricochet-love",
-      "file": "music/ricochet-love.mp3",
-      "title": "Ricochet Love",
-      "artist": "Waterflame",
-      "year": "2009",
-      "license": "CC BY-NC-SA 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
-      "source": "https://www.newgrounds.com/audio/listen/233860"
-    },
-    {
-      "id": "chaotic",
-      "file": "music/chaotic.mp3",
-      "title": "Chaotic",
-      "artist": "Waterflame",
-      "year": "2010",
-      "license": "CC BY-NC-SA 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
-      "source": "https://www.newgrounds.com/audio/listen/316681"
-    },
-    {
-      "id": "glorious-morning-2",
-      "file": "music/glorious-morning-2.mp3",
-      "title": "Glorious Morning 2",
-      "artist": "Waterflame",
-      "year": "2013",
-      "license": "CC BY-NC-SA 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
-      "source": "https://www.newgrounds.com/audio/listen/554504"
-    },
-    {
-      "id": "electroman-adventures",
-      "file": "music/electroman-adventures.mp3",
-      "title": "Electroman Adventures",
-      "artist": "Waterflame",
-      "year": "2012",
-      "license": "CC BY-NC-SA 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
-      "source": "https://www.newgrounds.com/audio/listen/479319"
-    },
-    {
-      "id": "space-pirates",
-      "file": "music/space_pirates.mp3",
-      "title": "Space Pirates",
-      "artist": "Waterflame",
-      "year": "2006",
-      "license": "CC BY-NC-SA 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
-      "source": "https://www.newgrounds.com/audio/listen/57239"
-    },
-    {
-      "id": "techock",
-      "file": "music/techock.mp3",
-      "title": "Techock",
-      "artist": "Waterflame",
-      "year": "2005",
-      "license": "CC BY-NC-SA 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
-      "source": "https://www.newgrounds.com/audio/listen/36355"
-    },
-    {
-      "id": "the-show",
-      "file": "music/the_show.mp3",
-      "title": "The Show",
-      "artist": "Waterflame",
-      "year": "2008",
-      "license": "CC BY-NC-SA 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
-      "source": "https://www.newgrounds.com/audio/listen/169148"
-    },
-    {
-      "id": "swampland",
-      "file": "music/swamplands.mp3",
-      "title": "Swampland",
-      "artist": "Waterflame",
-      "year": "2008",
-      "license": "CC BY-NC-SA 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
-      "source": "https://www.newgrounds.com/audio/listen/168396"
+      "id": "bossa-nova",
+      "file": "music/bossa-nova.mp3",
+      "title": "Bossa Nova",
+      "artist": "migfus20",
+      "year": "2021",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://opengameart.org/content/bossa-nova-0"
     }
   ],
   "themes": {
     "hearth": [
-      "electronaut",
-      "swampland",
-      "the-show"
+      "funky-house",
+      "bossa-mad",
+      "bossa-nova"
     ],
     "morning": [
-      "glorious-morning",
-      "glorious-morning-2",
-      "electroman-adventures"
+      "bossa-way",
+      "surf-ukele",
+      "bossa-mad"
     ],
     "dusk": [
-      "space-pirates",
-      "the-show",
-      "electronaut"
+      "bossa-nova",
+      "bossa-way",
+      "funky-house"
     ],
     "night": [
-      "rose-at-midnight",
-      "rose-at-nightfall",
-      "rose-at-twilight"
+      "bossa-nova",
+      "bossa-way"
     ],
     "rain": [
-      "swampland",
-      "rose-at-midnight",
-      "space-pirates"
+      "bossa-nova",
+      "funky-house",
+      "bossa-way"
     ],
     "cabin": [
-      "electronaut",
-      "the-show",
-      "swampland"
+      "bossa-way",
+      "bossa-nova",
+      "funky-house"
     ],
     "starfall": [
-      "rose-at-twilight",
-      "electronaut",
-      "rose-at-nightfall"
+      "bossa-nova",
+      "surf-ukele",
+      "bossa-way"
     ],
     "sunset": [
-      "space-pirates",
-      "the-show",
-      "swampland"
+      "bossa-way",
+      "bossa-nova",
+      "surf-ukele"
     ],
     "omen": [
-      "rose-at-nightfall"
+      "bossa-nova"
     ],
     "finale": [
-      "rose-at-twilight"
+      "bossa-way"
     ],
     "winter2000": [
-      "glorious-morning",
-      "the-show",
-      "swampland"
+      "bossa-way",
+      "bossa-nova",
+      "surf-ukele"
     ],
     "thanksgiving2000": [
-      "the-show",
-      "swampland",
-      "electronaut"
+      "bossa-mad",
+      "bossa-way",
+      "funky-house"
     ],
     "junina2000": [
-      "glorious-morning-2",
-      "glorious-morning",
-      "electroman-adventures"
+      "bossa-mad",
+      "funky-house",
+      "surf-ukele"
     ],
     "christmas2000": [
-      "the-show",
-      "glorious-morning",
-      "swampland"
+      "bossa-way",
+      "bossa-nova",
+      "bossa-mad"
     ],
     "menu2000": [
-      "glorious-morning",
-      "ricochet-love",
-      "glorious-morning-2",
-      "electroman-adventures"
+      "bossa-mad",
+      "surf-ukele",
+      "bossa-way"
     ],
     "surf": [
-      "jumper",
-      "electroman-adventures",
-      "glorious-morning-2"
+      "surf-ukele",
+      "bossa-way",
+      "funky-house"
     ],
     "flight": [
-      "ricochet-love",
-      "glorious-morning-2",
-      "electroman-adventures"
+      "funky-house",
+      "surf-ukele",
+      "bossa-mad"
     ],
     "festival": [
-      "glorious-morning-2",
-      "glorious-morning",
-      "electroman-adventures"
+      "bossa-mad",
+      "surf-ukele",
+      "bossa-way"
     ],
     "victory": [
-      "glorious-morning",
-      "glorious-morning-2",
-      "ricochet-love"
+      "surf-ukele",
+      "bossa-mad",
+      "bossa-way"
     ],
     "newyear2000": [
-      "glorious-morning-2",
-      "electroman-adventures",
-      "ricochet-love"
+      "bossa-mad",
+      "funky-house",
+      "surf-ukele"
     ],
     "easter2000": [
-      "glorious-morning",
-      "electroman-adventures",
-      "the-show"
+      "bossa-way",
+      "surf-ukele",
+      "bossa-mad"
     ],
     "carnival2000": [
-      "chaotic",
-      "ricochet-love",
-      "glorious-morning-2"
+      "funky-house",
+      "bossa-mad",
+      "surf-ukele"
     ],
     "surfrock": [
-      "jumper",
-      "space-pirates",
-      "electroman-adventures"
+      "surf-ukele",
+      "funky-house",
+      "bossa-mad"
     ],
     "radical": [
-      "chaotic",
-      "ricochet-love",
-      "jumper"
+      "funky-house",
+      "surf-ukele",
+      "bossa-way"
     ],
     "garage2000": [
-      "techock",
-      "chaotic",
-      "the-show"
+      "funky-house",
+      "bossa-mad",
+      "bossa-nova"
     ],
     "rocknight": [
-      "chaotic",
-      "rose-at-nightfall",
-      "techock"
+      "funky-house",
+      "bossa-nova",
+      "bossa-mad"
     ],
     "rain2000": [
-      "swampland",
-      "space-pirates",
-      "techock"
+      "bossa-nova",
+      "funky-house",
+      "bossa-way"
     ],
     "rift": [
-      "rose-at-midnight",
-      "rose-at-nightfall",
-      "rose-at-twilight"
+      "bossa-nova",
+      "bossa-way"
     ],
     "storm": [
-      "rose-at-twilight",
-      "rose-at-nightfall",
-      "rose-at-midnight"
+      "bossa-nova",
+      "bossa-way"
     ],
     "glitch": [
-      "chaotic",
-      "rose-at-midnight",
-      "ricochet-love"
+      "bossa-mad",
+      "funky-house",
+      "surf-ukele"
     ],
     "boss": [
-      "rose-at-twilight",
-      "rose-at-nightfall",
-      "rose-at-midnight"
+      "bossa-nova",
+      "funky-house"
     ],
     "halloween2000": [
-      "rose-at-nightfall",
-      "rose-at-midnight",
-      "swampland"
+      "bossa-nova",
+      "bossa-mad"
     ]
   },
   "sfx": {

@@ -125,9 +125,9 @@ def lockup(img, scale, scene):
     rule_y = y + int(178 * scale)
     d.rectangle((pad, rule_y, pad + int(410 * scale), rule_y + int(4 * scale)), fill=GOLD)
 
-    tracked(d, (pad, rule_y + int(26 * scale)), scene['title'], kick, CREAM,
+    tracked(d, (pad, rule_y + int(34 * scale)), scene['title'], kick, CREAM,
             tracking=int(4 * scale), shadow=(6, 10, 24), offset=(1, 1))
-    tracked(d, (pad, rule_y + int(58 * scale)), scene['sub'], small, (206, 220, 236),
+    tracked(d, (pad, rule_y + int(76 * scale)), scene['sub'], small, (206, 220, 236),
             tracking=int(1.6 * scale), shadow=(6, 10, 24), offset=(1, 1))
 
     chip = scene['chip']
@@ -265,7 +265,7 @@ def pool_props(w, h, units):
         f.putalpha(f.split()[3].point(lambda a: int(a * 0.22)))
         paste_center(img, f, rnd.uniform(0, w), rnd.uniform(0, h))
     for name, x, y, k in (
-        ('swan', 0.12, 0.31, 3.4), ('swan', 0.87, 0.75, 3.8),
+        ('swan', 0.09, 0.56, 3.4), ('swan', 0.87, 0.75, 3.8),
         ('buoy_red', 0.17, 0.80, 4.2), ('buoy_blu', 0.81, 0.25, 4.2),
         ('buoy_yel', 0.63, 0.92, 3.8),
     ):
@@ -448,8 +448,10 @@ def animation(scene, label, w, h):
     out['gif'] = (gif_path, os.path.getsize(gif_path))
     # animated WebP: full colour, much lighter than a 4K GIF, loops forever
     webp_path = os.path.join(ANIM, f"surfn-{scene['name']}-loop-{label}.webp")
+    # phones get a tighter quantiser: 9:16 pixel art creams a 90-quality WebP
+    quality = 66 if h > w else 80
     frames[0].save(webp_path, save_all=True, append_images=frames[1:], duration=FRAME_MS,
-                   loop=0, quality=82, method=6)
+                   loop=0, quality=quality, method=4)
     out['webp'] = (webp_path, os.path.getsize(webp_path))
     return out
 

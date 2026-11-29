@@ -69,7 +69,7 @@ export function languageLabel() {
 const LEX = {
   // ---------------------------------------------------------------- menu
   'HISTÓRIA / CARREIRA': ['STORY / CAREER', 'HISTORIA / CARRERA'],
-  'a jornada do Zel': ["Zel's journey", 'la travesía de Zel'],
+  'From nothing to hero': ['From nothing to hero', 'De la nada al héroe'],
   'ARQUIPÉLAGO 2000': ['ARCHIPELAGO 2000', 'ARCHIPIÉLAGO 2000'],
   'modo livre entre as ilhas': ['free ride between the islands', 'modo libre entre las islas'],
   'termine o capítulo 1': ['finish chapter 1', 'termina el capítulo 1'],
@@ -77,7 +77,7 @@ const LEX = {
   'bate e volta no pool day': ['quick laps at pool day', 'ida y vuelta en pool day'],
   'MINIGAMES': ['MINIGAMES', 'MINIJUEGOS'],
   'o fliperama da lan house': ['the lan house arcade', 'el arcade de la lan house'],
-  'PÓS-GAME: A LENDA ZEL': ['POST-GAME: THE ZEL LEGEND', 'POSJUEGO: LA LEYENDA ZEL'],
+  'PÓS-GAME: A LENDA': ['POST-GAME: THE LEGEND', 'POSJUEGO: LA LEYENDA'],
   'lenda + rolês + liga': ['legend + hangs + league', 'leyenda + salidas + liga'],
   'vença a história': ['beat the story', 'gana la historia'],
   'VILA 2000 · MODO VIDA': ['VILLAGE 2000 · LIFE MODE', 'VILLA 2000 · MODO VIDA'],
@@ -89,7 +89,7 @@ const LEX = {
   'OPÇÕES': ['OPTIONS', 'OPCIONES'],
   'som, CRT, tela': ['sound, CRT, screen', 'sonido, CRT, pantalla'],
   'PLACAR DA ILHA': ['ISLAND SCOREBOARD', 'MARCADOR DE LA ISLA'],
-  'ZEL (VOCÊ)': ['ZEL (YOU)', 'ZEL (TÚ)'],
+  'PROTAGONISTA (VOCÊ)': ['PROTAGONIST (YOU)', 'PROTAGONISTA (TÚ)'],
   'o campeonato mais 2007 da sua vida': ['the most 2007 championship of your life', 'el campeonato más 2007 de tu vida'],
   'software livre de zoeira · remixa à vontade': ['free messing-around software · remix it', 'software libre de broma · remézclalo'],
   'surfe, zoeira e internet discada': ['surf, banter and dial-up internet', 'surf, bromas e internet telefónica'],
@@ -141,6 +141,142 @@ const LEX = {
     'WASD desliza · SHIFT turbo · ESPACIO ollie · J/K/L truco',
   ],
   'ESC volta ao jogo': ['ESC back to the game', 'ESC vuelve al juego'],
+  'Como pontuar': ['How to score', 'Cómo puntuar'],
+  'Tubarão': ['Shark', 'Tiburón'],
+  'Cabelo': ['Hair', 'Pelo'],
+  'ABRIR': ['OPEN', 'ABRIR'],
+  'TAB abre o cartão de pontos · ESC volta ao jogo': [
+    'TAB opens the scoring card · ESC back to the game',
+    'TAB abre la tarjeta de puntos · ESC vuelve al juego',
+  ],
+  'TAB · o que dá pontos e como ganhar': [
+    'TAB · what scores and how to win', 'TAB · qué da puntos y cómo ganar',
+  ],
+
+  // ---------------------------------------------------------- scoring card
+  'COMO PONTUAR': ['HOW TO SCORE', 'CÓMO PUNTUAR'],
+  'o que soma no placar e o que fecha a partida': [
+    'what adds to the scoreboard and what closes the match',
+    'qué suma al marcador y qué cierra la partida',
+  ],
+  'O QUE DÁ PONTOS': ['WHAT SCORES POINTS', 'QUÉ DA PUNTOS'],
+  'COMO GANHAR': ['HOW TO WIN', 'CÓMO GANAR'],
+  'GATE (BOIA)': ['GATE (BUOY)', 'PUERTA (BOYA)'],
+  'MANOBRA NO AR': ['TRICK IN THE AIR', 'TRUCO EN EL AIRE'],
+  'COMBO': ['COMBO', 'COMBO'],
+  'RELÍQUIA': ['RELIC', 'RELIQUIA'],
+  'CONCHA': ['SHELL', 'CONCHA'],
+  'PIPA / ONDA': ['KITE / WAVE', 'COMETA / OLA'],
+  'SALTO ÉPICO': ['EPIC JUMP', 'SALTO ÉPICO'],
+  'VELOCIDADE': ['SPEED', 'VELOCIDAD'],
+  'BANDEIRA / TIME': ['FLAG / TEAM', 'BANDERA / EQUIPO'],
+  'passe a boia azul; ela troca de lugar': [
+    'ride through the blue buoy; it moves after every gate',
+    'pasa la boya azul; cambia de lugar después de cada puerta',
+  ],
+  'J grab · K 360 · L kickflip, × combo se aterrissar': [
+    'J grab · K 360 · L kickflip, × combo if you land it',
+    'J grab · K 360 · L kickflip, × combo si aterrizas',
+  ],
+  'cada gate/manobra/relíquia sobe; 5,5s pra emendar': [
+    'every gate/trick/relic raises it; 5.5s to chain the next',
+    'cada puerta/truco/reliquia lo sube; 5,5s para enlazar',
+  ],
+  'brilha na água e enche o turbo': ['glows on the water and fills turbo', 'brilla en el agua y llena el turbo'],
+  'as douradas espalhadas pela ilha': ['the golden ones spread around the island', 'las doradas repartidas por la isla'],
+  'corte a pipa ou pegue a crista em velocidade': [
+    'cut the kite or catch the crest at speed', 'corta el cometa o toma la cresta a velocidad',
+  ],
+  'saia do ramp com estilo': ['launch off a ramp with style', 'sal del ramp con estilo'],
+  'acima de 5,5: correr reto também rende pontos': [
+    'above 5.5: holding a straight line also pays', 'por encima de 5,5: ir recto también da puntos',
+  ],
+  'leve a bandeira rival pra base; no time os pontos somam': [
+    'bring the rival flag home; in team modes the scores add up',
+    'lleva la bandera rival a tu base; en equipo los puntos se suman',
+  ],
+  'MILESTONE a cada 1.000 pontos: turbo cheio e fogos': [
+    'MILESTONE every 1,000 points: full turbo and fireworks',
+    'HITO cada 1.000 puntos: turbo lleno y fuegos',
+  ],
+  'FECHE COM TAB, E OU ESC': ['CLOSE WITH TAB, E OR ESC', 'CIERRA CON TAB, E O ESC'],
+  'escolha um modo pra ver a regra da partida': [
+    'pick a mode to see the match rule', 'elige un modo para ver la regla de la partida',
+  ],
+  'O placar manda: quem soma mais até o apito leva. Gates e combos valem a corrida inteira.': [
+    'The scoreboard decides: whoever has more at the whistle wins. Gates and combos count all race long.',
+    'Manda el marcador: quien suma más hasta el silbato gana. Puertas y combos valen toda la carrera.',
+  ],
+  'Pegue a bandeira do rival e volte pra sua base. A bandeira volta sozinha depois da captura.': [
+    'Grab the rival flag and bring it home. It returns by itself after a capture.',
+    'Toma la bandera rival y vuelve a tu base. Vuelve sola después de la captura.',
+  ],
+  'O time soma você + parceiro. Combine gates e não deixe o rival abrir vantagem.': [
+    'The team sums you + partner. Chain gates and do not let the rival pull away.',
+    'El equipo suma tú + compañero. Encadena puertas y no dejes que el rival se escape.',
+  ],
+  'Bata a meta antes do relógio zerar — a meta fecha o tempo na hora.': [
+    'Hit the target before the clock runs out — the target closes the period on the spot.',
+    'Alcanza la meta antes de que el reloj llegue a cero: la meta cierra el tiempo al instante.',
+  ],
+  'Dois tempos: precisa fechar a maioria dos tempos. O último pede 25% a mais.': [
+    'Two periods: you need the majority of them. The last one asks 25% more.',
+    'Dos tiempos: necesitas la mayoría. El último pide un 25% más.',
+  ],
+  'Os rivais pontuam do mesmo jeito: o gate que você perde vira ponto deles.': [
+    'Rivals score the same way: the gate you miss becomes their point.',
+    'Los rivales puntúan igual: la puerta que pierdes es su punto.',
+  ],
+
+  // --------------------------------------------------- shark/hair pickers
+  'SEU TUBARÃO': ['YOUR SHARK', 'TU TIBURÓN'],
+  '8 espécies reais': ['8 real species', '8 especies reales'],
+  'CABELO': ['HAIR', 'PELO'],
+  'clique escolhe · setas trocam': ['click to pick · arrows cycle', 'clic elige · flechas cambian'],
+  'TUBARÃO · OPÇÕES': ['SHARK · OPTIONS', 'TIBURÓN · OPCIONES'],
+  'TUBARÃO-BRANCO': ['GREAT WHITE', 'TIBURÓN BLANCO'],
+  'TUBARÃO-TIGRE': ['TIGER SHARK', 'TIBURÓN TIGRE'],
+  'TUBARÃO-AZUL': ['BLUE SHARK', 'TIBURÓN AZUL'],
+  'MARTELO': ['HAMMERHEAD', 'MARTILLO'],
+  'TUBARÃO-LIMÃO': ['LEMON SHARK', 'TIBURÓN LIMÓN'],
+  'TUBARÃO-LIXA': ['NURSE SHARK', 'TIBURÓN GATA'],
+  'TUBARÃO-BALEIA': ['WHALE SHARK', 'TIBURÓN BALLENA'],
+  'TUBARÃO-SALMÃO': ['SALMON SHARK', 'TIBURÓN SALMÓN'],
+  'BRANCO': ['WHITE', 'BLANCO'],
+  'TIGRE': ['TIGER', 'TIGRE'],
+  'LIMÃO': ['LEMON', 'LIMÓN'],
+  'LIXA': ['NURSE', 'GATA'],
+  'BALEIA': ['WHALE', 'BALLENA'],
+  'SALMÃO': ['SALMON', 'SALMÓN'],
+  'VERDE': ['GREEN', 'VERDE'],
+  'VIOLETA': ['VIOLET', 'VIOLETA'],
+  'ROSA': ['PINK', 'ROSA'],
+  'RUIVO': ['REDHEAD', 'PELIRROJO'],
+  'LOIRO': ['BLONDE', 'RUBIO'],
+  'PRATA': ['SILVER', 'PLATA'],
+  'PRETO': ['BLACK', 'NEGRO'],
+  'AZUL': ['BLUE', 'AZUL'],
+  'AMARELO': ['YELLOW', 'AMARILLO'],
+  'VERMELHO': ['RED', 'ROJO'],
+  'LARANJA': ['ORANGE', 'NARANJA'],
+  'CIANO': ['CYAN', 'CIAN'],
+  'TURQUESA': ['TURQUOISE', 'TURQUESA'],
+  'MAGENTA': ['MAGENTA', 'MAGENTA'],
+  'CASTANHO': ['BROWN', 'MARRÓN'],
+  'LIMA': ['LIME', 'LIMA'],
+  'JEANS': ['JEANS', 'JEANS'],
+
+  // ------------------------------------------------- v4 outfit pickers
+  'TUBARÃO': ['SHARK', 'TIBURÓN'],
+  'CAMISA': ['SHIRT', 'CAMISA'],
+  'CALÇA': ['SHORTS', 'PANTALÓN'],
+  'Ajuste o som e monte seu tubarão.': [
+    'Tune the sound and build your shark.',
+    'Ajusta el sonido y arma tu tiburón.',
+  ],
+  'clique pra escolher · setas trocam': [
+    'click to pick · arrows cycle', 'clic para elegir · flechas cambian',
+  ],
 
   // -------------------------------------------------------------- results
   'VITÓRIA!': ['VICTORY!', '¡VICTORIA!'],
@@ -327,6 +463,16 @@ const RULES = [
   [/^PRÓXIMO: (\d+)º TEMPO$/, (m) => [`NEXT: PERIOD ${m[1]}`, `SIGUIENTE: TIEMPO ${m[1]}`]],
   [/^PLACAR (\d+)$/, (m) => [`SCORE ${m[1]}`, `MARCADOR ${m[1]}`]],
   [/^ESCOLHA SALVA: (.+)$/, (m) => [`SAVED CHOICE: ${t(m[1])}`, `ELECCIÓN GUARDADA: ${t(m[1])}`]],
+  [/^Termine em (\d+)º lugar$/, (m) => {
+    const n = Number(m[1]);
+    const ord = n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th';
+    return [`Finish in ${n}${ord} place`, `Termina en ${n}º puesto`];
+  }],
+  [/^CABELO (.+)$/, (m) => [`HAIR ${t(m[1])}`, `PELO ${t(m[1])}`]],
+  [/^TUBARÃO: (.+)$/, (m) => [`SHARK: ${t(m[1])}`, `TIBURÓN: ${t(m[1])}`]],
+  [/^CABELO: (.+)$/, (m) => [`HAIR: ${t(m[1])}`, `PELO: ${t(m[1])}`]],
+  [/^CAMISA: (.+)$/, (m) => [`SHIRT: ${t(m[1])}`, `CAMISA: ${t(m[1])}`]],
+  [/^CALÇA: (.+)$/, (m) => [`SHORTS: ${t(m[1])}`, `PANTALÓN: ${t(m[1])}`]],
 ];
 
 const DECO = /^[<>\u25C0\u25B6\u2665\u00B7\u2022\s]+|[<>\u25C0\u25B6\u2665\u00B7\u2022\s]+$/g;

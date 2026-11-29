@@ -6,50 +6,50 @@
 
 export const CAST = {
   zel: {
-    name: 'Zel', face: 'zel', color: '#ff9f4d', buizel: null, rider: 'zel',
-    bio: 'Uma raposa surfista de 17 anos. Aprendeu a surfar em cima de uma ' +
+    name: 'Fang', face: 'shark', color: '#e9e4d6', rider: 'branco',
+    bio: 'Um tubarão surfista de 17 anos. Aprendeu a surfar em cima de uma ' +
       'prancha de isopor no PC 4 da lan house do Naldo. Tem mais horas de ' +
       'pool_day que de aula.',
   },
   naldo: {
-    name: 'Naldo da Lan', face: 'naldo', color: '#d7dde3', buizel: '#d7dde3', rider: 'gelo',
+    name: 'Naldo da Lan', face: 'naldo', color: '#eef2f6', rider: 'gelo',
     bio: 'Dono da Lan House do Naldo. Cobra R$ 2 a hora, R$ 3 com "internet ' +
       'rápida". Sabe consertar mouse de bolinha com um sopro e uma reza.',
   },
   kaka: {
-    name: 'Kaká Pentelho', face: 'kaka', color: '#b07cff', buizel: '#a96bff', rider: 'roxo',
+    name: 'Kaká Pentelho', face: 'kaka', color: '#a89a83', rider: 'roxo',
     bio: 'Rival oficial. Nick com número porque "é mais profissional". ' +
       'Manda "kkk" antes de terminar a frase e tem 4.812 depoimentos no Orkut.',
   },
   bruxa: {
-    name: 'Bruxinha do Fotolog', face: 'bruxa', color: '#7ee081', buizel: '#69d96f', rider: 'verde',
+    name: 'Bruxinha do Fotolog', face: 'bruxa', color: '#c3c8cf', rider: 'verde',
     bio: 'Escreve tudo em CAPS LOCK e põe filtro até na alma. Diz que o mar ' +
       'tem energias. O mar diz que ela devia parar de jogar lixo na areia.',
   },
   ze: {
-    name: 'Zé do Emule', face: 'ze', color: '#5fb3ff', buizel: '#5fb3ff', rider: 'azul',
+    name: 'Zé do Emule', face: 'ze', color: '#8fa3b5', rider: 'azul',
     bio: 'Baixa tudo desde 2004. Nada chegou aos 100%. Tem 3.000 arquivos ' +
       'chamados "cd_do_ano_novo_2005(1)(2).mp3".',
   },
   tia: {
-    name: 'Tia Márcia', face: 'tia', color: '#ff8fc7', buizel: '#ff8fc7', rider: 'rosa',
+    name: 'Tia Márcia', face: 'tia', color: '#e6d6c4', rider: 'rosa',
     bio: 'Tia de todo mundo. Manda corrente no MSN, no Orkut e por fax. ' +
       'Se você não repassar para 10 amigos, ela liga.',
   },
   rei: {
-    name: 'Rei do Pool Day', face: 'rei', color: '#ffd24d', buizel: '#ffd24d', rider: 'dourado',
+    name: 'Rei do Pool Day', face: 'rei', color: '#d8c09a', rider: 'dourado',
     bio: 'Campeão invicto de 2002 a 2009. Ninguém nunca viu o rosto — só o ' +
       'elmo dourado e a sombra na parede da piscina.',
   },
   exe: {
-    name: 'ZEL.EXE', face: 'exe', color: '#8f7bd8', buizel: '#6f5b9e', rider: 'sombra',
+    name: 'ZEL.EXE', face: 'exe', color: '#9aa1ab', rider: 'sombra',
     bio: 'Um bot criado pelo Naldo em 2003 para ganhar campeonatos. Aprendeu ' +
       'a surfar, aprendeu a xingar, saiu do servidor. Agora quer o título de ' +
       'humano mais autêntico.',
   },
   lenda: {
-    name: 'ZEL, A LENDA', face: 'zel', color: '#ff9f4d', buizel: null, rider: 'zel',
-    bio: 'O primeiro Zel. Em 1999 virou o arquipélago de cabeça pra baixo e ' +
+    name: 'A LENDA', face: 'lenda', color: '#efe9dc', rider: 'lenda',
+    bio: 'A primeira Lenda. Em 1999 virou o arquipélago de cabeça pra baixo e ' +
       'nunca mais perdeu um gate: 27 anos de placares intactos, cada um com o ' +
       'nome dele. Não grita, não provoca, não corre atrás. Ele espera — e ' +
       'quando aparece, o mar fica quieto. Quem corre contra ele aprende o ' +
@@ -57,19 +57,30 @@ export const CAST = {
   },
 };
 
+/* Every trick has a fixed duration. Landing before it finishes is a wipeout;
+   landing after it finishes banks the points. That turns the buttons into a
+   decision: grab/360 fit a flat ollie, kickflip needs a ramp (or a boosted
+   ollie), and a big air lets you chain a second trick before touching down. */
 export const TRICKS = {
-  grab: { key: 'J', name: 'Grab', points: 160, dur: 0.22, color: '#8fd3e8', label: 'GRAB' },
-  spin: { key: 'K', name: '360', points: 300, dur: 0.40, color: '#ffe066', label: '360' },
-  flip: { key: 'L', name: 'Kickflip', points: 460, dur: 0.52, color: '#b07cff', label: 'KICKFLIP' },
+  grab: { key: 'J', name: 'Grab', points: 120, dur: 0.24, color: '#8fd3e8', label: 'GRAB' },
+  spin: { key: 'K', name: '360', points: 320, dur: 0.40, color: '#ffe066', label: '360' },
+  flip: { key: 'L', name: 'Kickflip', points: 560, dur: 0.60, color: '#b07cff', label: 'KICKFLIP' },
 };
 
 export const RANKS = [
   { name: 'Prancha de Isopor', xp: 0 },
-  { name: 'Grommet de Lan', xp: 400 },
-  { name: 'Shredder de CYBER', xp: 1200 },
-  { name: 'Lenda do Pool Day', xp: 2600 },
-  { name: 'Mito do Orkut', xp: 5200 },
+  { name: 'Grommet de Lan', xp: 900 },
+  { name: 'Shredder de CYBER', xp: 2400 },
+  { name: 'Lenda do Pool Day', xp: 5000 },
+  { name: 'Mito do Orkut', xp: 9000 },
 ];
+
+/* MARÉ — reputação de longo prazo. Cada capítulo novo pede uma maré mínima,
+   e maré vem de tudo: vitórias, estrelas, relíquias, modems, missões, rolês,
+   segredos e desafios diários. Assim a campanha não é um sprint de dez corridas:
+   o jogador precisa voltar pro arquipélago, caçar e conviver entre os capítulos. */
+export const TIDE_STEPS = [0, 0, 80, 180, 300, 440, 600, 780, 980, 1180];
+export const TIDE_HINT = 'ganhe maré em vitórias, relíquias, modems, missões, rolês e segredos';
 
 export const RELICS = {
   cd: { name: 'CD do Kazaa', desc: 'Gravado em 12x, com etiqueta "MIX 2004". ' +
@@ -96,15 +107,18 @@ export const CHAPTERS = [
   {
     id: 'ch1', map: 'fy_pool_day', title: 'DISKADA NO POOL DAY',
     tag: 'CAPÍTULO 1', mode: 'score',
-    duration: 420, goal: { type: 'score', value: 2000 },
+    duration: 540, goal: { type: 'score', value: 2000 },
     rivals: [{ name: 'Kaká Pentelho', variant: 'roxo', ai: 1 }],
-    tips: 'WASD desliza · SHIFT acelera · ESPAÇO pula · J/K/L manda manobra no ar',
+    tips: 'WASD desliza · SHIFT acelera · ESPAÇO pula · J/K/L manobra (encaixe no tempo do ar)',
     intro: [
       { who: 'naldo', text: 'E aí, muleque. Bem-vindo à Lan House do Naldo: internet que cai só 14 vezes por hora.' },
       { who: 'zel', text: 'Vim surfar, seu Naldo. Dizem que o pool_day daqui é lendário.' },
       { who: 'naldo', text: 'Lendário é pouco. Em 2004 o Kaká Pentelho ficou 3 horas na fila do PC 4 só pra cair na piscina.' },
-      { who: 'naldo', text: 'Regra é simples: WASD pra deslizar, SHIFT pro gás, ESPAÇO pra voar, J/K/L pra manobra. E não reclama do lag.' },
-      { who: 'naldo', text: 'Três tempos, um apito no meio: 2.000 pontos por tempo e 2.500 no último. Fecha dois e leva a fita.' },
+      { who: 'naldo', text: 'Regra é simples: WASD pra deslizar, SHIFT pro gás, ESPAÇO pra voar, J/K/L pra manobra. Grab e 360 saem do pulo; kickflip só com ar de rampa. Cai antes de terminar, cai na água.' },
+      { who: 'naldo', text: 'Dois tempos, um apito no meio: 2.000 pontos por tempo e 2.500 no último. Fecha dois e leva a fita.' },
+      { who: 'naldo', text: 'E tem mais: cada capítulo novo cobra MARÉ, a reputação do arquipélago. Junta surfando, caçando relíquia, conversando na lan e achando segredo.' },
+      { who: 'zel', text: 'Então o campeonato é maior que o placar.' },
+      { who: 'naldo', text: 'Sempre foi, muleque. Quem só corre a onda não conhece a ilha.' },
       { who: 'naldo', text: 'Antes de cair na água: qual vai ser teu estilo hoje?',
         choices: [
           { label: 'TURBO DA LAN HOUSE', reply: 'Boa escolha. Enche o turbo e sai voando. Se bater, fala que foi lag.', effect: { type: 'turbo', value: 100 } },
@@ -125,7 +139,7 @@ export const CHAPTERS = [
   {
     id: 'ch2', map: 'fy_iceworld', title: 'ICEWORLD OU MORRER',
     tag: 'CAPÍTULO 2', mode: 'surf',
-    duration: 420, goal: { type: 'surf', value: 9 },
+    duration: 540, goal: { type: 'surf', value: 9 },
     minigame: { id: 'surf', name: 'SURF_CLASSIC', short: 'SURF', bonus: 'turbo' },
     rivals: [{ name: 'Kaká Pentelho', variant: 'roxo', ai: 2 },
       { name: 'Zé do Emule', variant: 'verde', ai: 1 }],
@@ -134,7 +148,7 @@ export const CHAPTERS = [
       { who: 'kaka', text: 'Olha quem voltou. O surfista de lan house.' },
       { who: 'zel', text: 'Kaká. Ainda usando o mesmo nick de 2005?' },
       { who: 'kaka', text: 'Meu nick tem pedigree: [51]Kaká_Pentelho™. E o teu?' },
-      { who: 'zel', text: 'Zel.' },
+      { who: 'zel', text: 'Cação.' },
       { who: 'kaka', text: 'Sem número? Sem clan? Sem nada? Você é tipo página do Yahoo sem resposta.' },
       { who: 'kaka', text: 'Regra da casa: antes do gelo, uma queda de surf_classic no PC 2. Quem cair primeiro paga a hora. kkk' },
       { who: 'kaka', text: '9 cristas por tempo, 11 no último. Quem ficar abaixo disso paga a hora do PC 2.' },
@@ -153,7 +167,7 @@ export const CHAPTERS = [
   {
     id: 'ch3', map: 'surf_lagoon', title: 'A LAGOA DO FOTOLOG',
     tag: 'CAPÍTULO 3', mode: 'relics',
-    duration: 450, goal: { type: 'relics', value: 8 },
+    duration: 570, goal: { type: 'relics', value: 8 },
     minigame: { id: 'pipa', name: 'PIPA NA LAJE', short: 'PIPA', bonus: 'score', value: 700 },
     rivals: [{ name: 'Bruxinha do Fotolog', variant: 'verde', ai: 2 },
       { name: 'Kaká Pentelho', variant: 'roxo', ai: 2 }],
@@ -164,7 +178,7 @@ export const CHAPTERS = [
       { who: 'bruxa', text: 'É O FILTRO. ELE DEIXA TUDO MAIS INTENSO.' },
       { who: 'bruxa', text: 'Nessa lagoa tem relíquias perdidas: CD do Kazaa, disquete de trabalho de escola, tampinha de guaraná...' },
       { who: 'zel', text: 'Por que alguém surfa atrás de disquete?' },
-      { who: 'bruxa', text: 'PORQUE É 2007, ZEL. A GENTE FAZ O QUE DER.' },
+      { who: 'bruxa', text: 'PORQUE É 2007, CAÇÃO. A GENTE FAZ O QUE DER.' },
       { who: 'bruxa', text: '8 RELÍQUIAS POR TEMPO, 10 NO ÚLTIMO. SE NÃO FECHAR DOIS TEMPOS, A LAGOA ENGOLHE O TEU FOTOLOG.' },
       { who: 'bruxa', text: 'MAS ANTES: SOLTA UMA PIPA NA LAJE. SE CORTAR CINCO LINHAS, O VENTO ABENÇOA A LAGOA.' },
       { who: 'zel', text: 'Isso é tradição ou preguiça de ir pra água?' },
@@ -180,13 +194,13 @@ export const CHAPTERS = [
   {
     id: 'ch4', map: 'de_surf_dust', title: 'DUST2 NÃO TEM MAR',
     tag: 'CAPÍTULO 4', mode: 'flags',
-    duration: 450, goal: { type: 'flags', value: 3 },
+    duration: 570, goal: { type: 'flags', value: 3 },
     rivals: [{ name: 'Kaká Pentelho', variant: 'roxo', ai: 3 },
       { name: 'Bruxinha do Fotolog', variant: 'verde', ai: 2 }],
     allies: [{ name: 'Zé do Emule', variant: 'azul', ai: 2 }],
     tips: 'BANDEIRA no Dust2: pegue a bandeira rival, volte pra sua base. O Zé cobre a retaguarda.',
     intro: [
-      { who: 'ze', text: 'Ô Zel, baixei um mapa novo. Tá em 99% desde terça.' },
+      { who: 'ze', text: 'Ô Cação, baixei um mapa novo. Tá em 99% desde terça.' },
       { who: 'zel', text: 'E o que tem no mapa?' },
       { who: 'ze', text: 'Não sei, tá 99%.' },
       { who: 'zel', text: 'Então como eu vou jogar?' },
@@ -207,7 +221,7 @@ export const CHAPTERS = [
   {
     id: 'ch5', map: 'cs_surf_assault', title: 'OPERAÇÃO TEMPESTADE',
     tag: 'CAPÍTULO 5', mode: 'team',
-    duration: 480, goal: { type: 'team', value: 11000 },
+    duration: 600, goal: { type: 'team', value: 11000 },
     minigame: { id: 'cobra', name: 'JOGO DA COBRINHA', short: 'COBRINHA', bonus: 'turbo' },
     weather: 'storm',
     rivals: [{ name: 'Kaká Pentelho', variant: 'roxo', ai: 3 },
@@ -236,11 +250,11 @@ export const CHAPTERS = [
   {
     id: 'ch6', map: 'pool_temple', title: 'O TEMPLO DO ORKUT',
     tag: 'CAPÍTULO 6', mode: 'score', weather: 'night',
-    duration: 480, goal: { type: 'score', value: 9000 },
+    duration: 600, goal: { type: 'score', value: 9000 },
     rivals: [{ name: 'Rei do Pool Day', variant: 'dourado', ai: 4 }],
     tips: 'O Rei conhece cada canto do templo. Colete relíquias e emende combos para virar.',
     intro: [
-      { who: 'rei', text: 'Então você é o Zel. O menino que o Naldo criou no PC 4.' },
+      { who: 'rei', text: 'Então você é o Cação. O menino que o Naldo criou no PC 4.' },
       { who: 'zel', text: 'E você é o Rei do Pool Day? Achei que fosse lenda.' },
       { who: 'rei', text: 'Lenda é o que sobra quando ninguém consegue te vencer.' },
       { who: 'zel', text: 'Ou quando ninguém consegue te ver, porque você usa um elmo dourado.' },
@@ -259,13 +273,13 @@ export const CHAPTERS = [
   {
     id: 'ch7', map: 'surf_heaven', title: 'ZEL.EXE',
     tag: 'CAPÍTULO 7', mode: 'score', weather: 'glitch',
-    duration: 510, goal: { type: 'score', value: 12000 },
+    duration: 630, goal: { type: 'score', value: 12000 },
     minigame: { id: 'campo', name: 'CAMPO MINADO', short: 'CAMPO', bonus: 'score', value: 900 },
     rivals: [{ name: 'ZEL.EXE', variant: 'sombra', ai: 5 },
       { name: 'Rei do Pool Day', variant: 'dourado', ai: 3 }],
     tips: 'O servidor está corrompido: ondas rápidas, gates pulando. Confie no seu combo.',
     intro: [
-      { who: 'naldo', text: 'Zel... tem uma coisa que eu nunca te contei.' },
+      { who: 'naldo', text: 'Cação... tem uma coisa que eu nunca te contei.' },
       { who: 'zel', text: 'Que a internet da lan é emprestada do vizinho?' },
       { who: 'naldo', text: 'Também. Mas não é isso. Em 2003, eu criei um bot pra ganhar todos os campeonatos de pool_day.' },
       { who: 'zel', text: 'Você criou o quê?' },
@@ -292,7 +306,7 @@ export const CHAPTERS = [
   {
     id: 'ch8', map: 'surf_lagoon', title: 'O MAPA DO ARQUIPÉLAGO',
     tag: 'CAPÍTULO 8', mode: 'relics',
-    duration: 510, goal: { type: 'relics', value: 9 },
+    duration: 630, goal: { type: 'relics', value: 9 },
     rivals: [{ name: 'Bruxinha do Fotolog', variant: 'verde', ai: 3 },
       { name: 'Kaká Pentelho', variant: 'roxo', ai: 3 },
       { name: 'Zé do Emule', variant: 'verde', ai: 2 }],
@@ -304,9 +318,9 @@ export const CHAPTERS = [
       { who: 'naldo', text: 'Isso não devia existir. Eu comprei esse servidor usado em 2003. Veio com um CD de axé e esse mapa.' },
       { who: 'ze', text: 'Então as ilhas são tipo pastas do mesmo HD?' },
       { who: 'zel', text: 'E a gente pode surfar de uma pra outra?' },
-      { who: 'naldo', text: 'Se você achar as relíquias que ligam os cabos, sim. Mas tem um nome rabiscado no canto: ZEL.' },
+      { who: 'naldo', text: 'Se você achar as relíquias que ligam os cabos, sim. Mas tem um nome rabiscado no canto: A LENDA.' },
       { who: 'naldo', text: '9 relíquias por tempo, 11 no último. O mapa só abre se a gente fechar dois tempos.' },
-      { who: 'zel', text: 'Zel... eu?' },
+      { who: 'zel', text: 'A Lenda... existe?' },
       { who: 'bruxa', text: 'NÃO. A LETRA É DE 1999. VOCÊ USAVA FRALDA.' },
       { who: 'kaka', text: 'kkk o novato tem um fã secreto. Ou um clone. Ou um pai perdido.' },
       { who: 'zel', text: 'Escolhe: a gente segue as relíquias ou volta pra lan house?' },
@@ -320,7 +334,7 @@ export const CHAPTERS = [
     outro: [
       { who: 'bruxa', text: 'AS RELÍQUIAS ACENDERAM UMA LINHA NO MAPA. ELA VAI ATÉ A DOCA.' },
       { who: 'zel', text: 'Então tem mais ilhas. E alguém deixou isso aqui pra ser encontrado.' },
-      { who: 'naldo', text: 'Zel, tem uma coisa que eu não te contei. Em 1999 veio um cara surfar aqui. Ele também se chamava Zel.' },
+      { who: 'naldo', text: 'Cação, tem uma coisa que eu não te contei. Em 1999 veio um cara surfar aqui. Ele também era a Lenda.' },
       { who: 'kaka', text: 'kkk agora o novato tem nome de lenda emprestado.' },
       { who: 'zel', text: 'Então eu quero conhecer essa lenda. E mostrar que o nome não é só emprestado.' },
     ],
@@ -328,17 +342,17 @@ export const CHAPTERS = [
   {
     id: 'ch9', map: 'cs_surf_assault', title: 'A LENDA DO SERVIDOR',
     tag: 'CAPÍTULO 9', mode: 'gates', weather: 'storm',
-    duration: 540, goal: { type: 'gates', value: 24 },
+    duration: 660, goal: { type: 'gates', value: 24 },
     music: 'omen',
     rivals: [{ name: 'Kaká Pentelho', variant: 'roxo', ai: 4 },
       { name: 'Rei do Pool Day', variant: 'dourado', ai: 4 },
       { name: 'Bruxinha do Fotolog', variant: 'verde', ai: 3 }],
     tips: 'O arquipélago abre na tempestade. Passe 24 gates, desvie da parede de água e não pare.',
     intro: [
-      { who: 'rei', text: 'Eu conheci o outro Zel. Ele surfava como se o mar fosse uma extensão do teclado.' },
+      { who: 'rei', text: 'Eu conheci a outra Lenda. Ela surfava como se o mar fosse uma extensão do teclado.' },
       { who: 'zel', text: 'E por que ninguém fala dele?' },
       { who: 'rei', text: 'Porque ele venceu tanto que o placar quebrou. A lenda diz que ele ainda está no servidor secreto.' },
-      { who: 'kaka', text: 'Eu já vi o nome dele num fórum de 2004. "ZEL, A LENDA — NUNCA PERDEU UM POOL DAY".' },
+      { who: 'kaka', text: 'Eu já vi o nome dele num fórum de 2004. "A LENDA — NUNCA PERDEU UM POOL DAY".' },
       { who: 'ze', text: 'Baixei esse fórum. Tá em 43%.' },
       { who: 'naldo', text: 'Vocês precisam parar de transformar lenda em competição. Mas... se ele aparecer, eu quero ver.' },
       { who: 'zel', text: 'Então vamos abrir o caminho. A tempestade não vai me parar.' },
@@ -351,7 +365,7 @@ export const CHAPTERS = [
         ] },
     ],
     outro: [
-      { who: 'rei', text: '24 gates na tempestade. O outro Zel teria gostado.' },
+      { who: 'rei', text: '24 gates na tempestade. A outra Lenda teria gostado.' },
       { who: 'zel', text: 'Então ele que venha surfar comigo.' },
       { who: 'exe', text: 'MENSAGEM RECEBIDA. REMETENTE: ZEL_1999. ASSUNTO: "TE ESPERO NO SERVIDOR SECRETO".' },
       { who: 'naldo', text: 'Não abre esse anexo.' },
@@ -364,7 +378,7 @@ export const CHAPTERS = [
   {
     id: 'ch10', map: 'surf_heaven', title: 'O DONO DO ARQUIPÉLAGO',
     tag: 'CAPÍTULO 10', mode: 'score', weather: 'glitch',
-    duration: 600, goal: { type: 'score', value: 18000 },
+    duration: 720, goal: { type: 'score', value: 18000 },
     music: 'finale',
     rivals: [{ name: 'ZEL.EXE', variant: 'sombra', ai: 5 },
       { name: 'Rei do Pool Day', variant: 'dourado', ai: 5 }],
@@ -377,7 +391,7 @@ export const CHAPTERS = [
       { who: 'kaka', text: 'kkk então ninguém nunca chegou perto.' },
       { who: 'bruxa', text: 'EU POSTEI NO FOTOLOG QUE A GENTE IA CONSEGUIR. NÃO ME FAZ DE MENTIRA.' },
       { who: 'tia', text: 'FILHOTE, LEVEI BOLACHA PRA TODO MUNDO. SE PERDER, A GENTE COME MESMO ASSIM.' },
-      { who: 'zel', text: 'Então é hoje. O nome Zel vai valer alguma coisa.' },
+      { who: 'zel', text: 'Então é hoje. O nome Cação vai valer alguma coisa.' },
       { who: 'rei', text: 'Uma última escolha antes da final: todo mundo junto ou só você e a prancha?' },
       { who: 'naldo', text: '18.000 pontos por tempo, 22.500 no último. O placar de 1999 esperou por isso.' },
       { who: 'zel', text: 'Eu escolho...',
@@ -392,11 +406,11 @@ export const CHAPTERS = [
       { who: 'naldo', text: 'Já apareceu. Só que não é o que você pensa.' },
       { who: 'kaka', text: 'kkk olha atrás de você.' },
       { who: 'zel', text: '...quem é você?' },
-      { who: 'naldo', text: 'Zel, essa é a lenda. E ele também se chama Zel. Ele quer te desafiar. Mas isso fica pro pós-game.' },
+      { who: 'naldo', text: 'Cação, essa é a Lenda. Ele quer te desafiar. Mas isso fica pro pós-game.' },
       { who: 'bruxa', text: 'GENTE, ISSO VAI RENDER UM FOTOLOG INTEIRO.' },
       { who: 'zel', text: 'Então me espera. Eu ainda não terminei.' },
     ],
-    reward: 'PÓS-GAME LIBERADO: A LENDA ZEL',
+    reward: 'PÓS-GAME LIBERADO: A LENDA',
   },
 ];
 
@@ -486,7 +500,7 @@ export const BONUS_STAGES = [
   {
     id: 'bonus_relics', title: 'ARQUIVO MORTO', map: 'surf_heaven',
     duration: 280, goal: { type: 'relics', value: 14 }, weather: 'glitch',
-    rivals: [{ name: 'ZEL, A LENDA', variant: 'zel', ai: 6 },
+    rivals: [{     name: 'A LENDA', variant: 'lenda', ai: 6 },
       { name: 'ZEL.EXE', variant: 'sombra', ai: 5 },
       { name: 'Kaká Pentelho', variant: 'roxo', ai: 4 }],
     allies: [{ name: 'Rei do Pool Day', variant: 'dourado', ai: 4 }],
@@ -497,7 +511,7 @@ export const BONUS_STAGES = [
   {
     id: 'bonus_secret', title: 'A FASE QUE NÃO EXISTE', map: 'de_surf_dust',
     duration: 260, goal: { type: 'gates', value: 30 }, weather: 'glitch',
-    rivals: [{ name: 'ZEL, A LENDA', variant: 'zel', ai: 7 },
+    rivals: [{     name: 'A LENDA', variant: 'lenda', ai: 7 },
       { name: 'ZEL.EXE', variant: 'sombra', ai: 6 },
       { name: 'Kaká Pentelho', variant: 'roxo', ai: 5 }],
     allies: [{ name: 'Naldo da Lan', variant: 'gelo', ai: 4 },
@@ -526,12 +540,12 @@ export const LEGEND_CHAPTERS = [
     tag: 'A LENDA · 1/5', mode: 'place', weather: 'night',
     duration: 150, goal: { type: 'place', value: 1 },
     music: 'omen',
-    rivals: [{ name: 'ZEL, A LENDA', variant: 'zel', ai: 9, legend: true }],
+    rivals: [{     name: 'A LENDA', variant: 'lenda', ai: 9, legend: true }],
     tips: 'Ele não erra gate e não desacelera quando assume a ponta. Turbo, combo e o templo — é o único jeito.',
     intro: [
       { who: 'lenda', text: 'Não respira fundo. Eu já sei o seu tempo.' },
-      { who: 'zel', text: 'Você é o Zel de 1999.' },
-      { who: 'lenda', text: 'Sou o único Zel que este mar reconhece. Todo placar daqui é o meu nome escrito com outro número.' },
+      { who: 'zel', text: 'Você é a Lenda de 1999.' },
+      { who: 'lenda', text: 'Sou a única Lenda que este mar reconhece. Todo placar daqui é o meu nome escrito com outro número.' },
       { who: 'lenda', text: 'Você tem uma corrida pra provar que merece o nome. Eu tenho vinte e sete anos sem perder um gate.' },
       { who: 'zel', text: 'Então hoje o mar aprende um nome novo.' },
       { who: 'lenda', text: 'Não. Hoje ele aprende o quanto você ainda tem medo.' },
@@ -548,7 +562,7 @@ export const LEGEND_CHAPTERS = [
     tag: 'A LENDA · 2/5', mode: 'gates', weather: 'storm',
     duration: 170, goal: { type: 'gates', value: 22 },
     music: 'omen',
-    rivals: [{ name: 'ZEL, A LENDA', variant: 'zel', ai: 9, legend: true },
+    rivals: [{     name: 'A LENDA', variant: 'lenda', ai: 9, legend: true },
       { name: 'Kaká Pentelho', variant: 'roxo', ai: 5 }],
     mods: ['rogue'],
     tips: 'A lenda trouxe a tempestade de 1999. Passe 22 gates sem cair na parede de água — ele passa todos.',
@@ -571,7 +585,7 @@ export const LEGEND_CHAPTERS = [
     tag: 'A LENDA · 3/5', mode: 'score', weather: 'glitch',
     duration: 190, goal: { type: 'score', value: 22000 },
     music: 'finale',
-    rivals: [{ name: 'ZEL, A LENDA', variant: 'zel', ai: 10, legend: true },
+    rivals: [{     name: 'A LENDA', variant: 'lenda', ai: 10, legend: true },
       { name: 'ZEL.EXE', variant: 'sombra', ai: 7 }],
     mods: ['rogue', 'glitch', 'chaos'],
     tips: '22.000 pontos. Ele desenhou cada gate deste servidor. Combo alto ou nada.',
@@ -586,7 +600,7 @@ export const LEGEND_CHAPTERS = [
       { who: 'lenda', text: 'Vinte e dois mil. O placar de 1999 acabou de tremer.' },
       { who: 'zel', text: 'Então o título é meu?' },
       { who: 'lenda', text: 'O título nunca foi meu pra dar. Eu só queria ver se você tinha coragem de vir buscar.' },
-      { who: 'naldo', text: 'Agora sim. O arquipélago tem dois Zels lendários. E uma lan house orgulhosa.' },
+      { who: 'naldo', text: 'Agora sim. O arquipélago tem duas lendas agora. E uma lan house orgulhosa.' },
       { who: 'kaka', text: 'kkk vou postar que sou amigo dos dois. Ninguém precisa saber que eu perdi.' },
       { who: 'lenda', text: 'Mas o arquivo de 1999 ainda está fechado. E lá dentro tem uma fita que eu nunca tive coragem de ouvir.' },
     ],
@@ -596,7 +610,7 @@ export const LEGEND_CHAPTERS = [
     tag: 'A LENDA · 4/5', mode: 'relics', weather: 'dusk',
     duration: 180, goal: { type: 'relics', value: 10 },
     music: 'omen',
-    rivals: [{ name: 'ZEL, A LENDA', variant: 'zel', ai: 10, legend: true },
+    rivals: [{     name: 'A LENDA', variant: 'lenda', ai: 10, legend: true },
       { name: 'ZEL.EXE', variant: 'sombra', ai: 7 },
       { name: 'Kaká Pentelho', variant: 'roxo', ai: 6 }],
     mods: ['chaos'],
@@ -622,7 +636,7 @@ export const LEGEND_CHAPTERS = [
     tag: 'A LENDA · 5/5', mode: 'score', weather: 'snow',
     duration: 210, goal: { type: 'score', value: 26000 },
     music: 'finale',
-    rivals: [{ name: 'ZEL, A LENDA', variant: 'zel', ai: 10, legend: true },
+    rivals: [{     name: 'A LENDA', variant: 'lenda', ai: 10, legend: true },
       { name: 'ZEL.EXE', variant: 'sombra', ai: 8 },
       { name: 'Rei do Pool Day', variant: 'dourado', ai: 7 }],
     mods: ['rogue', 'glitch', 'chaos'],
@@ -638,10 +652,121 @@ export const LEGEND_CHAPTERS = [
       { who: 'lenda', text: 'Vinte e seis mil. A fita virou o novo clássico — e eu não estou nela.' },
       { who: 'zel', text: 'Então o arquivo é meu?' },
       { who: 'lenda', text: 'O arquivo é de todo mundo. Só não deixa o modem cair.' },
-      { who: 'lenda', text: 'E Zel: se um dia alguém chegar perto do seu tempo, não facilite. Lenda que facilita vira saudade.' },
+      { who: 'lenda', text: 'E Cação: se um dia alguém chegar perto do seu tempo, não facilite. Lenda que facilita vira saudade.' },
       { who: 'naldo', text: 'A lan house tá orgulhosa. E o PC 4 finalmente parou de travar.' },
       { who: 'kaka', text: 'kkk vou dizer que ajudei. Tecnicamente eu atrapalhei, mas conta.' },
       { who: 'bruxa', text: 'POSTEI A FITA NO FOTOLOG. 200 SCRAPS EM 10 MINUTOS.' },
+    ],
+  },
+];
+
+/* ============================================================ LAN HOUSE
+   Conversas de vínculo entre os capítulos. Cada assunto abre com a história,
+   rende afinidade e maré, e sempre deixa uma pista de segredo ou de lore.
+   Não são missões: são as pessoas. */
+export const CREW_ORDER = ['naldo', 'kaka', 'bruxa', 'ze', 'tia'];
+
+export const CREW_TALKS = [
+  {
+    id: 'naldo_pc4', who: 'naldo', req: 0,
+    title: 'O PRIMEIRO PC 4',
+    pages: [
+      { who: 'naldo', text: 'Sabe por que o PC 4 é o teu? Porque em 2003 ele travava em todo jogo. Aí eu abri o fy_pool_day nele e não travou.' },
+      { who: 'zel', text: 'Então eu nasci de um bug?' },
+      { who: 'naldo', text: 'Todo mundo nasce de um bug, muleque. O teu só veio com prancha.' },
+      { who: 'naldo', text: 'E se um dia tu achar um modem dourado em alguma ilha, não me conta. Vou querer vender.' },
+    ],
+  },
+  {
+    id: 'naldo_1999', who: 'naldo', req: 5,
+    title: 'A CONTA DE 1999',
+    pages: [
+      { who: 'naldo', text: 'Antes de você, teve outra Lenda. Ela pagava a hora e não falava com ninguém.' },
+      { who: 'zel', text: 'O que ele fazia aqui?' },
+      { who: 'naldo', text: 'Surfava. Três dias seguidos, sem dormir, sem reclamar do lag. Quando foi embora, deixou o placar travado e uma fita.' },
+      { who: 'naldo', text: 'Eu nunca tive coragem de ouvir essa fita. Mas se alguém digitasse MODEM no aparelho velho, talvez ele contasse.' },
+    ],
+  },
+  {
+    id: 'kaka_nick', who: 'kaka', req: 2,
+    title: 'O 51 DO NICK',
+    pages: [
+      { who: 'kaka', text: 'kkk nem vem. O 51 não é número de clan. É o DDD de onde eu morava antes.' },
+      { who: 'zel', text: 'E você manteve mesmo depois de mudar?' },
+      { who: 'kaka', text: 'É a única coisa que ainda é de lá. O resto eu inventei.' },
+      { who: 'kaka', text: 'Não espalha. Se o pessoal do Orkut descobre que eu tenho sentimento, eu perco 400 scraps.' },
+    ],
+  },
+  {
+    id: 'kaka_4am', who: 'kaka', req: 6,
+    title: 'TREINO DAS 4 DA MANHÃ',
+    pages: [
+      { who: 'kaka', text: 'Você acha que eu fico bom de graça? Eu treino às 4 da manhã, quando ninguém tá vendo.' },
+      { who: 'zel', text: 'Por que ninguém pode ver?' },
+      { who: 'kaka', text: 'Porque se eu erro, ninguém printa. E se eu acerto, eu finjo que foi sorte. kkk' },
+      { who: 'kaka', text: 'A real? Você me faz querer treinar de dia. Não conta pra ninguém.' },
+    ],
+  },
+  {
+    id: 'bruxa_filtro', who: 'bruxa', req: 3,
+    title: 'FILTRO NÃO MENTE',
+    pages: [
+      { who: 'bruxa', text: 'SABE POR QUE EU FALO EM CAPS? PORQUE MINHA VOZ NORMAL É BAIXA DEMAIS.' },
+      { who: 'zel', text: 'Você não precisa gritar aqui.' },
+      { who: 'bruxa', text: 'EU SEI. É QUE NO FOTOLOG, SE EU ESCREVER BAIXINHO, NINGUÉM LÊ.' },
+      { who: 'bruxa', text: 'A LAGOA GUARDA O QUE A GENTE PERDE. SE ACHAR UM CD VELHO, NÃO JOGA FORA. É MEU.' },
+    ],
+  },
+  {
+    id: 'bruxa_semfiltro', who: 'bruxa', req: 7,
+    title: 'A FOTO SEM FILTRO',
+    pages: [
+      { who: 'bruxa', text: 'Ontem eu postei uma foto sem filtro. Ninguém comentou.' },
+      { who: 'zel', text: 'E daí?' },
+      { who: 'bruxa', text: 'E daí que eu passei a noite olhando o contador. 47 pessoas viram. Nenhuma falou nada.' },
+      { who: 'zel', text: 'Eu tô falando agora: a foto era boa.' },
+      { who: 'bruxa', text: '...obrigada. Não põe isso no seu Fotolog.' },
+    ],
+  },
+  {
+    id: 'ze_noventa', who: 'ze', req: 1,
+    title: '99% PRA SEMPRE',
+    pages: [
+      { who: 'ze', text: 'Tu sabe o que tem no arquivo que tá em 99% desde terça?' },
+      { who: 'zel', text: 'Não.' },
+      { who: 'ze', text: 'Nem eu. Mas enquanto ele não chega, eu tenho uma coisa pra esperar. Isso é bom.' },
+      { who: 'ze', text: 'Se um dia chegar, eu não sei o que eu faço da vida. Capaz de baixar ele de novo.' },
+    ],
+  },
+  {
+    id: 'ze_fita', who: 'ze', req: 6,
+    title: 'A FITA DO MEU PAI',
+    pages: [
+      { who: 'ze', text: 'Achei uma fita cassete no armário. Tá escrito "não ouvir" na capa.' },
+      { who: 'zel', text: 'E você ouviu?' },
+      { who: 'ze', text: 'Baixei o áudio pra mp3. Tá em 12%. Faz dois anos.' },
+      { who: 'ze', text: 'Acho que no fundo eu não quero que chegue. Enquanto não chega, ele ainda tá falando alguma coisa.' },
+    ],
+  },
+  {
+    id: 'tia_corrente', who: 'tia', req: 4,
+    title: 'A CORRENTE QUE NUNCA ACABA',
+    pages: [
+      { who: 'tia', text: 'FILHOTE, RECEBI UMA CORRENTE DE 1999 QUE AINDA TÁ RODANDO. ISSO É TRADIÇÃO.' },
+      { who: 'zel', text: 'Tia, corrente não é tradição. É vírus.' },
+      { who: 'tia', text: 'VÍRUS É O QUE O COMPUTADOR PEGA. CORRENTE É O QUE O CORAÇÃO PEGA.' },
+      { who: 'tia', text: 'SE VOCÊ NÃO REPASSAR, EU NÃO VOU FICAR BRAVA. MAS VOU LIGAR TODO DIA.' },
+    ],
+  },
+  {
+    id: 'tia_foto', who: 'tia', req: 8,
+    title: 'A FOTO NA PAREDE',
+    pages: [
+      { who: 'tia', text: 'SENTA AQUI. ESSA FOTO NA PAREDE DA LAN É DE 1999.' },
+      { who: 'zel', text: 'É a outra Lenda?' },
+      { who: 'tia', text: 'É VOCÊ, FILHOTE. AINDA BEBÊ, NO COLO DA SUA MÃE. ELA TRABALHAVA AQUI À NOITE.' },
+      { who: 'zel', text: 'Por que o Naldo nunca falou?' },
+      { who: 'tia', text: 'PORQUE ELE NÃO SABE COMO CONTAR. HOMEM DE 2004 É ASSIM: GUARDA TUDO NO DISQUETE.' },
     ],
   },
 ];
@@ -698,13 +823,13 @@ export const HANGOUTS = [
 ];
 
 export const ISLANDS = [
-  { map: 'fy_pool_day', name: 'POOL DAY', x: 0.14, y: 0.68, note: 'o clássico' },
-  { map: 'fy_iceworld', name: 'ICEWORLD', x: 0.30, y: 0.38, note: 'gelo e ramp' },
-  { map: 'surf_lagoon', name: 'LAGOA', x: 0.46, y: 0.66, note: 'Fotolog' },
-  { map: 'de_surf_dust', name: 'DUST SURF', x: 0.61, y: 0.36, note: 'deserto' },
-  { map: 'cs_surf_assault', name: 'ASSAULT', x: 0.72, y: 0.68, note: 'tempestade' },
-  { map: 'pool_temple', name: 'TEMPLO', x: 0.84, y: 0.40, note: 'Orkut' },
-  { map: 'surf_heaven', name: 'HEAVEN', x: 0.90, y: 0.76, note: 'servidor secreto' },
+  { map: 'fy_pool_day', name: 'ENSEADA DO CORAL', x: 0.14, y: 0.68, note: 'recife de coral' },
+  { map: 'fy_iceworld', name: 'GELEIRA DO NORTE', x: 0.30, y: 0.38, note: 'fiorde de gelo' },
+  { map: 'surf_lagoon', name: 'LAGOA TURQUESA', x: 0.46, y: 0.66, note: 'atol de areia' },
+  { map: 'de_surf_dust', name: 'DUNAS DO POENTE', x: 0.61, y: 0.36, note: 'dunas e oásis' },
+  { map: 'cs_surf_assault', name: 'COSTA DA TEMPESTADE', x: 0.72, y: 0.68, note: 'falésias e maré' },
+  { map: 'pool_temple', name: 'ILHA DA LUA', x: 0.84, y: 0.40, note: 'lagoa ao luar' },
+  { map: 'surf_heaven', name: 'ARQUIPÉLAGO SECRETO', x: 0.90, y: 0.76, note: 'ilhotas e bancos de areia' },
 ];
 
 export const WORLD_QUESTS = [
@@ -745,7 +870,7 @@ export const NEWS = [
 
 export const COMP_BANTER = [
   { at: 3, text: 'Kaká: "kkk tá parecendo internet discada!"' },
-  { at: 5, text: 'Zel: "Isso aqui é uma lan house ou um aquário?"' },
+  { at: 5, text: 'Cação: "Isso aqui é uma lan house ou um aquário?"' },
   { at: 7, text: 'Zé: "Se eu ganhar, eu baixo o troféu em 4 horas."' },
   { at: 9, text: 'Tia Márcia: "REPASSA ESSA ONDA PARA 10 AMIGOS!"' },
   { at: 4, text: 'Bruxinha: "ESSA ONDA TEM UMA ENERGIA MUITO 2007!"' },
@@ -798,8 +923,30 @@ export const STORM_LINES = [
   'Alerta de onda gigante: pula ou reza.',
 ];
 
+/* ======================================================== CÓDIGOS SECRETOS
+   Digite no teclado em qualquer menu (menos durante a corrida). Cada código
+   paga maré e XP, e as dicas aparecem na tela de FITAS para quem quiser caçar.
+   Nenhum código começa com letra que já é atalho do menu, para não abrir tela. */
+export const SECRET_CODES = [
+  { id: 'tape', code: '2000', hint: 'o ano que virou senha' },
+  { id: 'orkut', code: 'ORKUT', hint: 'a rede social que todo mundo tinha e ninguém admite' },
+  { id: 'bonus', code: 'BONUS', hint: 'a palavra que abre o arquivo que não existe' },
+  { id: 'modemcode', code: 'MODEM', hint: 'o aparelho que fazia a internet gritar' },
+  { id: 'kazaa', code: 'KAZAA', hint: 'o programa de baixar música com vírus de brinde' },
+  { id: 'naoabrir', code: 'NAOABRIR', hint: 'o nome da pasta que todo HD tinha' },
+  { id: 'papai', code: 'PAPAI', hint: 'quem gravava rádio por cima da fita' },
+  { id: 'polar', code: 'POLAR', hint: 'o mapa mais frio do servidor' },
+  { id: 'rival', code: 'RIVAL', hint: 'quem nunca perdeu um pool day em vinte e sete anos' },
+  { id: 'bug', code: 'BUG', hint: 'a primeira Lenda nasceu de um erro de 1999' },
+  { id: '56k', code: '56K', hint: 'a velocidade que parecia rápida em 2004' },
+  { id: 'avi', code: 'AVI', hint: 'o formato de todo vídeo de 2005' },
+];
+
 export const TICKER_TIPS = [
-  'DICA DE 2007: aperte J, K ou L no ar pra mandar manobra.',
+  'MARÉ: cada capítulo novo pede reputação. Ganhe surfando, caçando, conversando e achando segredos.',
+  'A LAN HOUSE tem conversa nova a cada capítulo. Amizade também é progresso.',
+  'OS CÓDIGOS do arquivo estão nas conversas da lan e na tela de FITAS.',
+  'DICA DE 2007: grab dura 0,24s, 360 dura 0,40s, kickflip 0,60s. Escolha pelo ar que você tem.',
   'DICA: emende gates e relíquias pra manter o combo.',
   'DICA: SHIFT gasta turbo. Enche de novo deslizando em curva.',
   'DICA: rampas lançam você. Manobra terminada = pontos extras.',
@@ -815,12 +962,13 @@ export const CREDITS = [
   'SURFN — criado por FloatingSkies (Arikcnovais / azzynovais). Mesma pessoa, três nicks.',
   'Código, arte, level design, texto e direção: FloatingSkies.',
   '10 capítulos de carreira, 5 capítulos da Lenda e pós-game: 7 ilhas, provas, festas, mods e conquistas.',
-  'Zel recortado de spritesheets/zel v2 spritesheet.png (16 poses, 4 direções, shorts de praia).',
+  'Protagonista recortado de spritesheets/shark protagonist spritesheet v3.png: tubarão de perfil, 9 poses, 9 espécies reais e 8 cores de cabelo.',
+  'Os rivais usam as mesmas colorações de tubarão real (branco, tigre, azul, martelo, limão, lixa, baleia, salmão).',
   'Tiles, ondas, props, retratos e papéis de parede gerados em Python na paleta do atlas original.',
   'Motor Paperwing do projeto skyblock: câmera, partículas, painéis e áudio com fallback sintetizado.',
-  'Waterflame — Glorious Morning 1/2, Jumper, Ricochet Love, Chaotic, Electroman Adventures, Space Pirates, Techock, The Show, Swampland (CC BY-NC-SA 3.0).',
-  'Trilha também: NemesisTheory — Rose at Midnight (CC BY 3.0), Rose at Nightfall / Twilight (BLACK ROSE Ver.).',
-  'Aerologic — Electronaut (CC BY-NC 3.0). Fontes e licenças completas em CREDITS.md.',
+  'Trilha casual de lan house: Spring Spring — Mad Bossa (CC0), congusbongus — Along the Way (CC BY 4.0).',
+  'Tarush Singhal — Happy Ukelele Island Surfing Theme (CC0), Of Far Different Nature — Funky House (CC0).',
+  'migfus20 — Bossa Nova (CC BY 4.0). Todas instrumentais; fontes e licenças completas em CREDITS.md.',
   'SFX: Wayzata Technology / Internet Archive (CC0) + modem 56k (Public Domain Mark).',
   'Sem login, sem passe, sem anúncio: o save mora no seu navegador (surfn-2000-save-v1).',
   'Créditos, fontes e licenças completas: CREDITS.md. Áudio removido se o criador pedir.',
@@ -829,7 +977,7 @@ export const CREDITS = [
 
 /* ============================================================ VILA 2000
    Pós-game quase-RP: os NPCs têm horário de entrar/sair, relações separadas
-   e conversas que mudam com o tempo. A arte continua sendo o atlas do Zel. */
+   e conversas que mudam com o tempo. A arte continua sendo o atlas do Cação. */
 
 export const SANDBOX_NPCS = [
   {
@@ -945,15 +1093,15 @@ export const CUTSCENES = {
       { target: 'player', who: 'naldo', text: 'Esse é o servidor secreto. Aqui tem todas as ilhas, todos os mapas e todos os bugs que eu tentei esconder.', dur: 5.2 },
       { target: 'center', who: 'zel', text: 'Então é aqui que a lenda mora?', dur: 3.8 },
       { target: 'gate', who: 'naldo', text: 'Não. Aqui é onde ele deixou o desafio. O placar tá travado em 17.999 desde 1999.', dur: 5.4 },
-      { target: 'player', who: 'lenda', text: 'Zel. Você demorou. Eu já ia fechar o servidor.', dur: 4.2 },
+      { target: 'player', who: 'lenda', text: 'Cação. Você demorou. Eu já ia fechar o servidor.', dur: 4.2 },
     ],
   },
   legend1: {
     music: 'omen',
     shots: [
       { target: 'center', who: 'lenda', text: 'O templo guarda todos os placares que você nunca viu. Todos com o meu nome.', dur: 4.8 },
-      { target: 'player', who: 'lenda', text: 'Zel de 2007. Eu senti você chegar antes do seu modem.', dur: 4.6 },
-      { target: 'gate', who: 'zel', text: 'E você é o Zel de 1999. Achei que fosse... mais velho.', dur: 4.2 },
+      { target: 'player', who: 'lenda', text: 'Cação de 2007. Eu senti você chegar antes do seu modem.', dur: 4.6 },
+      { target: 'gate', who: 'zel', text: 'E você é a Lenda de 1999. Achei que fosse... mais velho.', dur: 4.2 },
       { target: 'center', who: 'lenda', text: 'Uma corrida. Se ganhar, o título é seu. Se perder, seu nome fica aqui comigo. Pra sempre.', dur: 5.4 },
     ],
   },
@@ -1313,6 +1461,10 @@ export const ACHIEVEMENTS = [
   { id: 'eggs3', title: 'CAÇADOR DE OVOS', desc: 'Ache três segredos no jogo.', kind: 'eggs', value: 3, xp: 250 },
   { id: 'modems7', title: 'MODEM DOURADO', desc: 'Ache o modem dourado nas sete ilhas.', kind: 'modems', value: 7, xp: 600 },
   { id: 'events4', title: 'FESTA DA COMUNIDADE', desc: 'Complete quatro eventos da comunidade.', kind: 'events', value: 4, xp: 300 },
+  { id: 'shells25', title: 'CONCHEIRO', desc: 'Colete 25 conchas douradas.', kind: 'shells', value: 25, xp: 120 },
+  { id: 'shells100', title: 'PRAIA PARTICULAR', desc: 'Colete 100 conchas douradas.', kind: 'shells', value: 100, xp: 250 },
+  { id: 'shells500', title: 'CARTÓGRAFO DO MAR', desc: 'Colete 500 conchas douradas.', kind: 'shells', value: 500, xp: 600 },
+  { id: 'skins8', title: 'GUARDA-ROUPA 2000', desc: 'Surfe com as oito pelagens.', kind: 'skins', value: 8, xp: 400 },
 ];
 
 export const COMMUNITY_LINES = [

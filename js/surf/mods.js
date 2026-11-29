@@ -56,7 +56,7 @@ export const BUILTIN_MODS = [
     settings: { soloRun: true },
   },
   {
-    id: 'prorrogacao', title: 'PRORROGAÇÃO', desc: 'Cinco tempos em vez de três. O juiz não tem relógio.',
+    id: 'prorrogacao', title: 'PRORROGAÇÃO', desc: 'Cinco tempos em vez de dois. O juiz não tem relógio.',
     settings: { periods: 5 },
   },
   {
@@ -135,7 +135,7 @@ export class Mods {
       noHud: false, durationFactor: 1, goalFactor: 1, aiBonus: 0, scoreFactor: 1,
       sandboxWeather: '', sandboxMin: 0, materialFactor: 1,
       invertControls: false, turboEternal: false, soloRun: false, sharks: false,
-      kiteStorm: false, periods: 3,
+      kiteStorm: false, periods: 2,
     };
     for (const mod of this.all()) {
       if (!this.enabled.has(mod.id)) continue;

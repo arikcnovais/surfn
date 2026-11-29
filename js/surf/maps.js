@@ -8,48 +8,54 @@
 
 export const THEMES = {
   pool: {
-    name: 'POOL DAY', sky: ['#2b6f9e', '#8fd3e8'], deep: '#1d5f88',
+    name: 'ENSEADA DO CORAL', sky: ['#2f7fb0', '#b7ecf2'], deep: '#0f4c6e',
     deck: ['deck0', 'deck1'], water: ['water0', 'water1', 'water2', 'water3'],
     shallow: ['shallow0', 'shallow1', 'shallow2', 'shallow3'],
     wall: ['wall0', 'wall1'], ramp: 'ramp_wood', music: 'surfrock',
-    sun: '#fff3c4', ui: '#8fd3e8',
+    sun: '#ffe6b0', ui: '#7fd8d8',
   },
   ice: {
-    name: 'ICEWORLD', sky: ['#8fb8d8', '#e8f6ff'], deep: '#2a6f9a',
+    name: 'GELEIRA DO NORTE', sky: ['#7fa9c9', '#eaf7ff'], deep: '#1a5a7e',
     deck: ['ice'], water: ['water2', 'water3', 'water0', 'water1'],
     shallow: ['shallow2', 'shallow3'], wall: ['wall1', 'wall0'],
-    ramp: 'ramp_metal', music: 'radical', sun: '#ffffff', ui: '#b6d9ef',
+    ramp: 'ramp_metal', music: 'radical', sun: '#ffffff', ui: '#cdeeff',
   },
   sun: {
-    name: 'LAGOA', sky: ['#63b6d8', '#ffe9b8'], deep: '#1f7f96',
+    name: 'LAGOA TURQUESA', sky: ['#4aa8c9', '#ffe9c2'], deep: '#0e6f8c',
     deck: ['wood', 'sand'], water: ['water1', 'water2', 'water3', 'water0'],
     shallow: ['shallow0', 'shallow1', 'shallow2', 'shallow3'],
     wall: ['wall0', 'wall1'], ramp: 'ramp_wood', music: 'sunset',
-    sun: '#ffe066', ui: '#ffe066',
+    sun: '#ffe08a', ui: '#8fe0d0',
   },
   dust: {
-    name: 'DUST SURF', sky: ['#c89a68', '#ffe2b0'], deep: '#2f6f86',
+    name: 'DUNAS DO POENTE', sky: ['#d9a06a', '#ffe6bb'], deep: '#16657e',
     deck: ['sand', 'wood'], water: ['water0', 'water1', 'water2', 'water3'],
     shallow: ['shallow0', 'shallow1'], wall: ['wall0', 'wall1'],
-    ramp: 'ramp_wood', music: 'radical', sun: '#ffb27a', ui: '#ffb27a',
+    ramp: 'ramp_wood', music: 'radical', sun: '#ffd08a', ui: '#ffca7a',
   },
   storm: {
-    name: 'TEMPESTADE', sky: ['#243a56', '#6f8fa8'], deep: '#123f5c',
+    name: 'COSTA DA TEMPESTADE', sky: ['#2a4358', '#7d95a6'], deep: '#0d3f52',
     deck: ['deck0', 'deck1'], water: ['water0', 'water1', 'water2', 'water3'],
     shallow: ['shallow0', 'shallow1'], wall: ['wall1', 'wall0'],
-    ramp: 'ramp_metal', music: 'storm', sun: '#9db3cb', ui: '#9db3cb',
+    ramp: 'ramp_metal', music: 'storm', sun: '#c8d8dc', ui: '#8fb6c4',
   },
   night: {
-    name: 'TEMPLO', sky: ['#0b1026', '#22356b'], deep: '#102a4a',
+    name: 'ILHA DA LUA', sky: ['#0c1a33', '#2b4a72'], deep: '#0b2c47',
     deck: ['grate', 'deck1'], water: ['water3', 'water0', 'water1', 'water2'],
     shallow: ['shallow3', 'shallow2'], wall: ['wall1', 'wall0'],
-    ramp: 'ramp_metal', music: 'boss', sun: '#ffe066', ui: '#b07cff',
+    ramp: 'ramp_metal', music: 'boss', sun: '#dcecff', ui: '#9fc8e0',
   },
   glitch: {
-    name: 'SURF.HEAVEN', sky: ['#120b22', '#3a2a66'], deep: '#1a1a4a',
+    name: 'ARQUIPÉLAGO SECRETO', sky: ['#1a3f5c', '#6fc9d6'], deep: '#0b4a6a',
     deck: ['grate', 'deck0'], water: ['water2', 'water3', 'water1', 'water0'],
     shallow: ['shallow2', 'shallow1'], wall: ['wall1', 'wall1'],
-    ramp: 'ramp_metal', music: 'glitch', sun: '#7ee081', ui: '#7ee081',
+    ramp: 'ramp_metal', music: 'glitch', sun: '#ffe9a8', ui: '#7fe0d0',
+  },
+  kelp: {
+    name: 'FLORESTA DE KELP', sky: ['#1c7a76', '#b9ffe2'], deep: '#0a4a4a',
+    deck: ['grate', 'wood'], water: ['water2', 'water3', 'water1', 'water0'],
+    shallow: ['shallow2', 'shallow3'], wall: ['wall1', 'wall0'],
+    ramp: 'ramp_wood', music: 'surfrock', sun: '#d8ffe0', ui: '#6fe0a8',
   },
   town: {
     name: 'VILA 2000', sky: ['#3b7ea6', '#ffe0ad'], deep: '#1d5f88',
@@ -123,209 +129,409 @@ class Builder {
   }
 }
 
-/* --------------------------------------------------------------- layouts */
+/* --------------------------------------------------------------- layouts
+   Natural arenas: every map is an island shaped by a noisy coastline, with a
+   shallow reef ring and open ocean around it. The old walled boxes, square
+   pools and floating neon platforms are gone. */
+
+const LAND = (ch) => ch === 'S' || ch === 'g' || ch === 'I'
+  || ch === 'P' || ch === 'R' || ch === 'M';
+const DRY = (ch) => ch !== 'X' && ch !== 'W' && ch !== 'w';
+
+function noise2(x, y, seed = 0) {
+  return Math.sin(x * 1.31 + seed) * Math.cos(y * 1.07 - seed * 1.7) * 0.6
+    + Math.sin((x + y) * 0.57 + seed * 2.3) * 0.4;
+}
+
+function fillSea(b) {
+  for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) b.set(x, y, 'W');
+}
+
+/* One organic landmass. It only paints its own footprint, so several calls
+   can build an archipelago without erasing the previous islets. */
+function blob(b, { cx, cy, rx, ry, core = 'g', beach = 'S', seed = 1, wob = 0.12 }) {
+  for (let y = 0; y < b.h; y++) {
+    for (let x = 0; x < b.w; x++) {
+      const a = Math.atan2((y - cy) / ry, (x - cx) / rx);
+      const edge = 1 + Math.sin(a * 3 + seed) * wob
+        + Math.sin(a * 7 - seed * 1.7) * wob * 0.45
+        + noise2(x * 0.23, y * 0.23, seed) * wob * 0.35;
+      const d = Math.hypot((x - cx) / rx, (y - cy) / ry) / edge;
+      if (d < 0.62) b.set(x, y, core);
+      else if (d < 0.85) b.set(x, y, beach);
+      else if (d < 0.94) b.set(x, y, 'w');
+    }
+  }
+}
+
+function island(b, opts) { fillSea(b); blob(b, opts); }
+
+/* a natural lagoon / oasis carved into land */
+function carvePool(b, { cx, cy, rx, ry, deep = 'W', rim = 'w', sand = 'S', seed = 2 }) {
+  for (let y = 0; y < b.h; y++) {
+    for (let x = 0; x < b.w; x++) {
+      const a = Math.atan2((y - cy) / ry, (x - cx) / rx);
+      const edge = 1 + Math.sin(a * 4 + seed) * 0.10
+        + noise2(x * 0.4, y * 0.4, seed) * 0.06;
+      const d = Math.hypot((x - cx) / rx, (y - cy) / ry) / edge;
+      if (d < 0.62) b.set(x, y, deep);
+      else if (d < 0.88) b.set(x, y, rim);
+      else if (d < 1.0 && LAND(b.at(x, y))) b.set(x, y, sand);
+    }
+  }
+}
+
+function openTile(b, x, y, test) {
+  const ok = test || ((ch) => ch !== 'X');
+  for (let r = 0; r < Math.max(b.w, b.h); r++) {
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= b.w || ny >= b.h) continue;
+        if (ok(b.at(nx, ny))) return { x: nx, y: ny };
+      }
+    }
+  }
+  return { x: Math.max(1, Math.min(b.w - 2, x)), y: Math.max(1, Math.min(b.h - 2, y)) };
+}
+
+function ringGates(b, n, rx, ry, seed = 0) {
+  const cx = (b.w - 1) / 2, cy = (b.h - 1) / 2;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + seed;
+    const p = openTile(b, Math.round(cx + Math.cos(a) * rx),
+      Math.round(cy + Math.sin(a) * ry),
+      (ch) => ch === 'w' || ch === 'W' || ch === 'S' || ch === 'g' || ch === 'I');
+    b.gate(p.x, p.y);
+  }
+}
+
+function scatterRelics(b, ids, spots) {
+  const cx = (b.w - 1) / 2, cy = (b.h - 1) / 2;
+  ids.forEach((id, i) => {
+    const s = spots[i] || [cx + (i - 1.5) * 4, cy + (i % 2 ? 4 : -4)];
+    const p = openTile(b, Math.round(s[0]), Math.round(s[1]),
+      (ch) => ch === 'S' || ch === 'g' || ch === 'I');
+    b.relic(p.x, p.y, id);
+  });
+}
+
+function palms(b, spots) {
+  for (const [x, y] of spots) {
+    const p = openTile(b, x, y, (ch) => ch === 'S' || ch === 'g');
+    b.prop('tree_palm', p.x, p.y);
+  }
+}
+
+function beachProps(b, spots) {
+  for (const [x, y] of spots) {
+    const p = openTile(b, x, y, (ch) => ch === 'S' || ch === 'g');
+    b.prop('umbrella', p.x, p.y);
+    b.prop('chair', p.x + 1, p.y);
+  }
+}
+
 function poolDay() {
-  const b = new Builder(30, 30, 'd');
-  b.border('X');
-  b.rect(9, 9, 20, 20, 'W');
-  b.ring(9, 9, 20, 20, 'w');
-  // two diving boards and their launch lips
-  b.rect(14, 4, 15, 8, 'P');
-  b.ramp(14, 8); b.ramp(15, 8);
-  b.rect(14, 21, 15, 25, 'P');
-  b.ramp(14, 21); b.ramp(15, 21);
-  // corner kickers on the deck
-  b.ramp(5, 5); b.ramp(24, 5); b.ramp(5, 24); b.ramp(24, 24);
-  b.prop('umbrella', 3, 8); b.prop('chair', 4, 8);
-  b.prop('umbrella', 26, 8); b.prop('chair', 25, 8);
-  b.prop('umbrella', 3, 21); b.prop('chair', 4, 21);
-  b.prop('umbrella', 26, 21, { flip: true }); b.prop('chair', 25, 21);
-  b.prop('crate', 2, 2, { solid: true }); b.prop('crate', 27, 2, { solid: true });
-  b.prop('crate', 2, 27, { solid: true }); b.prop('barrel', 27, 27, { solid: true });
-  b.prop('ladder', 9, 10); b.prop('ladder', 20, 10, { flip: true });
-  b.prop('ladder', 9, 19); b.prop('ladder', 20, 19, { flip: true });
-  b.prop('swan', 12, 13); b.prop('swan', 17, 16, { flip: true });
-  b.prop('speaker', 7, 15, { solid: true }); b.prop('speaker', 22, 14, { solid: true });
-  b.prop('floodlight', 2, 15); b.prop('floodlight', 27, 15, { flip: true });
-  b.prop('buoy_red', 11, 11); b.prop('buoy_yel', 18, 18); b.prop('buoy_blu', 18, 11);
-  [[15, 3], [25, 15], [15, 26], [3, 14], [9, 7], [20, 24]].forEach(([x, y]) => b.gate(x, y));
-  b.relic(4, 4, 'cd'); b.relic(25, 25, 'cap'); b.relic(15, 14, 'disk'); b.relic(6, 25, 'floppy');
-  b.spawn = { x: 15, y: 27 };
+  const b = new Builder(32, 32, 'W');
+  island(b, { cx: 15.5, cy: 15.5, rx: 12.6, ry: 11.8, core: 'g', beach: 'S', seed: 1.7, wob: 0.12 });
+  carvePool(b, { cx: 15.5, cy: 15.5, rx: 5.2, ry: 4.3, seed: 3.1 });
+  // wooden pier from the south beach into the lagoon
+  b.rect(15, 20, 16, 25, 'P');
+  b.ramp(15, 20); b.ramp(16, 20);
+  // rocky points framing the cove
+  for (const [x, y] of [[9, 7], [10, 7], [22, 6], [23, 6],
+    [7, 22], [8, 22], [24, 23], [25, 23]]) {
+    if (LAND(b.at(x, y))) b.set(x, y, 'X');
+  }
+  palms(b, [[5, 12], [27, 13], [7, 24], [25, 25], [12, 6], [20, 6]]);
+  beachProps(b, [[6, 18], [26, 18], [12, 26]]);
+  b.prop('crate', 13, 27, { solid: true });
+  b.prop('barrel', 20, 27, { solid: true });
+  b.prop('buoy_red', 13, 14); b.prop('buoy_yel', 18, 16); b.prop('buoy_blu', 17, 13);
+  b.prop('ladder', 14, 22); b.prop('swan', 17, 15);
+  ringGates(b, 6, 10.5, 9.5, 0.3);
+  scatterRelics(b, ['cd', 'cap', 'disk', 'floppy'], [[4, 13], [27, 14], [8, 26], [24, 26]]);
+  b.spawn = openTile(b, 16, 27, (ch) => ch === 'S' || ch === 'g');
   return b.done({
-    name: 'fy_pool_day', tagline: 'O clássico. Todo mundo já caiu nessa piscina.',
-    theme: 'pool', weather: 'sun', ambient: 'pool',
+    name: 'ENSEADA DO CORAL', tagline: 'Recife de água morna, areia clara e uma laguna no meio da ilha.',
+    theme: 'pool', weather: 'sun', ambient: 'beach',
   });
 }
 
 function iceWorld() {
-  const b = new Builder(28, 28, 'I');
-  b.border('X');
-  b.rect(12, 1, 14, 26, 'W');
-  b.rect(1, 12, 26, 14, 'W');
-  b.ring(1, 12, 26, 14, 'w');
-  b.rect(12, 12, 14, 14, 'w');
-  // four ice blocks, like the real fy_iceworld
-  b.rect(5, 5, 8, 8, 'X');
-  b.rect(19, 5, 22, 8, 'X');
-  b.rect(5, 19, 8, 22, 'X');
-  b.rect(19, 19, 22, 22, 'X');
-  b.ramp(9, 13, true); b.ramp(18, 13, true);
-  b.ramp(13, 9, true); b.ramp(13, 18, true);
-  b.ramp(4, 14, true); b.ramp(23, 13, true);
-  b.prop('crate', 10, 4, { solid: true }); b.prop('crate', 17, 23, { solid: true });
-  b.prop('barrel', 4, 10, { solid: true }); b.prop('barrel', 23, 17, { solid: true });
-  b.prop('rail', 10, 10); b.prop('rail', 17, 17, { flip: true });
-  b.prop('floodlight', 2, 2); b.prop('floodlight', 25, 2, { flip: true });
-  b.prop('floodlight', 2, 25); b.prop('floodlight', 25, 25, { flip: true });
-  b.prop('buoy_blu', 13, 6); b.prop('buoy_blu', 21, 13); b.prop('buoy_yel', 6, 13);
-  [[13, 3], [24, 13], [13, 24], [3, 14], [9, 9], [18, 18]].forEach(([x, y]) => b.gate(x, y));
-  b.relic(6, 6, 'tape'); b.relic(21, 21, 'cd'); b.relic(13, 13, 'medal'); b.relic(24, 4, 'mouse');
-  b.spawn = { x: 13, y: 25 };
+  const b = new Builder(30, 30, 'W');
+  island(b, { cx: 14.5, cy: 14.5, rx: 12, ry: 11.4, core: 'I', beach: 'S', seed: 4.2, wob: 0.10 });
+  // winding fjord splitting the ice shelf
+  for (let y = 1; y < b.h - 1; y++) {
+    const c = Math.round(21 + Math.sin(y * 0.42 + 0.8) * 1.7);
+    b.set(c, y, 'W'); b.set(c + 1, y, 'W');
+    b.set(c - 1, y, 'w'); b.set(c + 2, y, 'w');
+  }
+  // ice bridge between the two halves
+  b.rect(18, 14, 24, 15, 'P');
+  for (const [x, y] of [[7, 8], [8, 8], [8, 7], [23, 7], [24, 7],
+    [6, 20], [7, 20], [20, 23], [21, 23], [21, 24]]) {
+    if (b.at(x, y) === 'I' || b.at(x, y) === 'S') b.set(x, y, 'X');
+  }
+  b.ramp(10, 14, true); b.ramp(17, 14, true);
+  b.ramp(14, 9, true); b.ramp(14, 21, true);
+  b.prop('crate', 9, 5, { solid: true }); b.prop('barrel', 19, 25, { solid: true });
+  b.prop('buoy_blu', 20, 10); b.prop('buoy_yel', 6, 14);
+  b.prop('floodlight', 4, 4); b.prop('floodlight', 25, 25, { flip: true });
+  ringGates(b, 6, 10, 9, 0.9);
+  scatterRelics(b, ['tape', 'cd', 'medal', 'mouse'], [[5, 5], [24, 24], [5, 24], [24, 5]]);
+  b.spawn = openTile(b, 14, 27, LAND);
   return b.done({
-    name: 'fy_iceworld', tagline: 'Gelo, ramp da morte e um corredor de água.',
+    name: 'GELEIRA DO NORTE', tagline: 'Fiorde azul-gelo, pontes de madeira e neve até onde a vista alcança.',
     theme: 'ice', weather: 'snow', ambient: 'ice',
   });
 }
 
 function lagoon() {
-  const b = new Builder(32, 32, 'S');
-  b.border('X');
-  b.rect(8, 8, 23, 23, 'w');
-  b.rect(12, 12, 19, 19, 'W');
-  b.rect(15, 24, 16, 30, 'P');
-  b.ramp(15, 24); b.ramp(16, 24);
-  b.rect(24, 15, 30, 16, 'P');
-  b.ramp(24, 15); b.ramp(24, 16);
-  b.prop('tree_palm', 4, 6); b.prop('tree_palm', 28, 7); b.prop('tree_palm', 4, 28);
-  b.prop('tree_palm', 27, 28); b.prop('tree_palm', 5, 15); b.prop('tree_palm', 26, 22);
-  b.prop('umbrella', 9, 6); b.prop('chair', 10, 6);
-  b.prop('umbrella', 22, 6, { flip: true }); b.prop('chair', 21, 6);
-  b.prop('umbrella', 6, 22); b.prop('chair', 7, 22);
-  b.prop('crate', 15, 3, { solid: true }); b.prop('barrel', 24, 27, { solid: true });
-  b.prop('swan', 14, 14); b.prop('swan', 18, 17, { flip: true });
-  b.prop('ladder', 8, 14); b.prop('ladder', 22, 18, { flip: true });
-  b.prop('speaker', 12, 29, { solid: true }); b.prop('floodlight', 28, 3);
-  b.prop('buoy_red', 10, 10); b.prop('buoy_yel', 21, 21); b.prop('buoy_blu', 21, 10);
-  [[16, 5], [26, 16], [16, 26], [4, 16], [11, 9], [20, 22]].forEach(([x, y]) => b.gate(x, y));
-  b.relic(3, 4, 'phone'); b.relic(28, 30, 'cap'); b.relic(16, 16, 'cd'); b.relic(29, 13, 'tape');
-  b.spawn = { x: 16, y: 29 };
+  const b = new Builder(34, 34, 'W');
+  island(b, { cx: 16.5, cy: 16.5, rx: 13.6, ry: 12.8, core: 'S', beach: 'S', seed: 2.2, wob: 0.13 });
+  carvePool(b, { cx: 16.5, cy: 16.5, rx: 6.8, ry: 6.0, seed: 5.1, deep: 'w', rim: 'w', sand: 'S' });
+  for (const [x, y] of [[14, 15], [18, 17], [16, 13], [19, 14]]) b.set(x, y, 'W');
+  b.rect(16, 22, 17, 26, 'P');
+  b.ramp(16, 22); b.ramp(17, 22);
+  palms(b, [[4, 12], [29, 12], [6, 24], [28, 25], [11, 6], [23, 6], [12, 29], [23, 28]]);
+  beachProps(b, [[6, 18], [28, 18], [14, 28]]);
+  b.prop('swan', 15, 16); b.prop('swan', 19, 18, { flip: true });
+  b.prop('buoy_red', 13, 17); b.prop('buoy_yel', 20, 15); b.prop('buoy_blu', 17, 20);
+  b.prop('crate', 9, 29, { solid: true }); b.prop('barrel', 24, 29, { solid: true });
+  ringGates(b, 6, 11.5, 10.5, 1.2);
+  scatterRelics(b, ['phone', 'cap', 'cd', 'tape'], [[4, 8], [30, 8], [5, 29], [29, 28]]);
+  b.spawn = openTile(b, 17, 29, (ch) => ch === 'S');
   return b.done({
-    name: 'surf_lagoon', tagline: 'Lagoa, coqueiro e filtro do Fotolog.',
+    name: 'LAGOA TURQUESA', tagline: 'Atol de areia branca com uma piscina natural turquesa no centro.',
     theme: 'sun', weather: 'sun', ambient: 'beach',
   });
 }
 
 function dust() {
-  const b = new Builder(30, 30, 'S');
-  b.border('X');
-  b.rect(3, 3, 9, 8, 'X');
-  b.rect(20, 3, 26, 8, 'X');
-  b.rect(3, 21, 9, 26, 'X');
-  b.rect(20, 21, 26, 26, 'X');
-  b.rect(13, 3, 16, 5, 'X');
-  b.rect(13, 24, 16, 26, 'X');
-  b.rect(12, 13, 17, 17, 'W');
-  b.ring(12, 13, 17, 17, 'w');
-  b.rect(14, 6, 15, 12, 'P');
-  b.ramp(14, 12); b.ramp(15, 12);
-  b.ramp(4, 12); b.ramp(25, 12);
-  b.ramp(12, 19); b.ramp(17, 19);
-  b.prop('crate', 12, 8, { solid: true }); b.prop('crate', 17, 8, { solid: true });
-  b.prop('crate', 8, 17, { solid: true }); b.prop('barrel', 21, 17, { solid: true });
-  b.prop('umbrella', 11, 4); b.prop('chair', 12, 4);
-  b.prop('umbrella', 18, 25, { flip: true }); b.prop('chair', 17, 25);
-  b.prop('rail', 10, 12); b.prop('rail', 19, 18, { flip: true });
-  b.prop('speaker', 3, 15, { solid: true }); b.prop('floodlight', 26, 15, { flip: true });
-  b.prop('buoy_red', 14, 15); b.prop('buoy_yel', 19, 10); b.prop('buoy_blu', 10, 20);
-  [[15, 11], [23, 15], [15, 22], [7, 15], [11, 7], [18, 23]].forEach(([x, y]) => b.gate(x, y));
-  b.relic(5, 5, 'disk'); b.relic(24, 24, 'cd'); b.relic(15, 15, 'phone'); b.relic(24, 5, 'floppy');
-  b.spawn = { x: 15, y: 28 };
+  const b = new Builder(32, 32, 'W');
+  island(b, { cx: 15.5, cy: 15.5, rx: 12.4, ry: 11.6, core: 'S', beach: 'S', seed: 6.3, wob: 0.17 });
+  // sandstone ridges
+  for (const [x, y] of [[10, 9], [11, 9], [10, 10], [21, 8], [22, 8], [21, 9],
+    [7, 21], [8, 21], [7, 22], [23, 23], [24, 23], [24, 24], [15, 6], [16, 6]]) {
+    if (b.at(x, y) === 'S') b.set(x, y, 'X');
+  }
+  carvePool(b, { cx: 21.5, cy: 11.5, rx: 2.9, ry: 2.3, seed: 7.7 });
+  palms(b, [[20, 9], [24, 14], [8, 12]]);
+  b.ramp(9, 14); b.ramp(22, 20); b.ramp(12, 23);
+  b.prop('umbrella', 6, 13); b.prop('chair', 7, 13);
+  b.prop('umbrella', 25, 18, { flip: true }); b.prop('chair', 24, 18);
+  b.prop('crate', 10, 26, { solid: true }); b.prop('barrel', 21, 26, { solid: true });
+  b.prop('buoy_red', 16, 15); b.prop('buoy_yel', 18, 20);
+  ringGates(b, 6, 10.5, 9.5, 2.1);
+  scatterRelics(b, ['disk', 'cd', 'phone', 'floppy'], [[5, 6], [27, 7], [6, 26], [26, 26]]);
+  b.spawn = openTile(b, 15, 27, LAND);
   return b.done({
-    name: 'de_surf_dust', tagline: 'Dust2 não tem mar. A gente deu um jeito.',
+    name: 'DUNAS DO POENTE', tagline: 'Dunas douradas, rocha vermelha e um oásis escondido no meio.',
     theme: 'dust', weather: 'dusk', ambient: 'desert',
   });
 }
 
 function assault() {
-  const b = new Builder(28, 28, 'D');
-  b.border('X');
-  b.rect(4, 4, 9, 6, 'X');
-  b.rect(18, 4, 23, 6, 'X');
-  b.rect(4, 10, 6, 16, 'X');
-  b.rect(21, 10, 23, 16, 'X');
-  b.rect(10, 4, 12, 9, 'X');
-  b.rect(15, 18, 17, 23, 'X');
-  b.rect(9, 19, 19, 25, 'W');
-  b.ring(9, 19, 19, 25, 'w');
-  b.ramp(9, 18, true); b.ramp(19, 18, true);
-  b.ramp(8, 8, true); b.ramp(20, 13, true);
-  b.ramp(13, 10, true); b.ramp(14, 26, true);
-  b.prop('crate', 10, 8, { solid: true }); b.prop('crate', 7, 13, { solid: true });
-  b.prop('crate', 17, 8, { solid: true }); b.prop('barrel', 20, 26, { solid: true });
-  b.prop('rail', 12, 14); b.prop('rail', 16, 14, { flip: true });
-  b.prop('floodlight', 2, 2); b.prop('floodlight', 25, 2, { flip: true });
-  b.prop('floodlight', 2, 25); b.prop('speaker', 25, 25, { solid: true, flip: true });
-  b.prop('buoy_red', 11, 21); b.prop('buoy_yel', 17, 23);
-  [[14, 2], [25, 19], [14, 22], [2, 19], [7, 8], [20, 15]].forEach(([x, y]) => b.gate(x, y));
-  b.relic(4, 8, 'mouse'); b.relic(23, 8, 'cap'); b.relic(14, 22, 'disk'); b.relic(2, 14, 'phone');
-  b.spawn = { x: 14, y: 27 };
+  const b = new Builder(30, 30, 'W');
+  island(b, { cx: 14.5, cy: 14.5, rx: 11.8, ry: 11.2, core: 'g', beach: 'S', seed: 7.1, wob: 0.15 });
+  // basalt cliffs along the north point
+  for (const [x, y] of [[9, 6], [10, 6], [11, 6], [9, 7], [18, 5], [19, 5], [20, 5],
+    [20, 6], [6, 15], [6, 16], [6, 17], [23, 18], [23, 19], [24, 19]]) {
+    if (LAND(b.at(x, y))) b.set(x, y, 'X');
+  }
+  // sheltered cove
+  carvePool(b, { cx: 21.5, cy: 21.5, rx: 3.6, ry: 3.0, seed: 9.2 });
+  b.rect(8, 20, 8, 26, 'P');
+  b.ramp(8, 20);
+  b.prop('crate', 11, 24, { solid: true }); b.prop('barrel', 18, 25, { solid: true });
+  b.prop('rail', 12, 12); b.prop('rail', 17, 17, { flip: true });
+  b.prop('tiki', 5, 24);
+  b.prop('buoy_red', 12, 21); b.prop('buoy_yel', 16, 23);
+  ringGates(b, 6, 9.8, 9.2, 0.6);
+  scatterRelics(b, ['mouse', 'cap', 'disk', 'phone'], [[4, 9], [25, 8], [5, 26], [25, 26]]);
+  b.spawn = openTile(b, 14, 27, LAND);
   return b.done({
-    name: 'cs_surf_assault', tagline: 'Contêiner, chuva e uma doca alagada.',
+    name: 'COSTA DA TEMPESTADE', tagline: 'Falésias de basalto, maré brava e uma enseada abrigada.',
     theme: 'storm', weather: 'storm', ambient: 'storm',
   });
 }
 
 function temple() {
-  const b = new Builder(30, 30, 'G');
-  b.border('X');
-  b.rect(9, 9, 20, 20, 'W');
-  b.ring(9, 9, 20, 20, 'w');
-  b.set(9, 9, 'd'); b.set(20, 9, 'd'); b.set(9, 20, 'd'); b.set(20, 20, 'd');
-  for (const [x, y] of [[6, 6], [23, 6], [6, 23], [23, 23], [12, 6], [17, 6],
-    [12, 23], [17, 23]]) b.set(x, y, 'X');
-  b.ramp(13, 5, true); b.ramp(16, 24, true); b.ramp(5, 14, true); b.ramp(24, 15, true);
-  b.prop('disco', 15, 15);
-  b.prop('floodlight', 8, 11); b.prop('floodlight', 21, 11, { flip: true });
-  b.prop('floodlight', 8, 18); b.prop('floodlight', 21, 18, { flip: true });
-  b.prop('speaker', 3, 15, { solid: true }); b.prop('speaker', 26, 14, { solid: true, flip: true });
-  b.prop('umbrella', 4, 4); b.prop('umbrella', 25, 25, { flip: true });
-  b.prop('chair', 5, 4); b.prop('chair', 24, 25);
-  b.prop('swan', 12, 13); b.prop('swan', 17, 17, { flip: true });
-  b.prop('buoy_red', 11, 11); b.prop('buoy_yel', 18, 18); b.prop('buoy_blu', 18, 11);
-  [[15, 3], [26, 15], [15, 26], [3, 15], [10, 8], [19, 21]].forEach(([x, y]) => b.gate(x, y));
-  b.relic(6, 4, 'medal'); b.relic(23, 4, 'tape'); b.relic(15, 14, 'cd'); b.relic(4, 26, 'disk');
-  b.spawn = { x: 15, y: 27 };
+  const b = new Builder(32, 32, 'W');
+  island(b, { cx: 15.5, cy: 15.5, rx: 12.6, ry: 12, core: 'g', beach: 'S', seed: 8.4, wob: 0.11 });
+  carvePool(b, { cx: 15.5, cy: 15.5, rx: 4.4, ry: 3.8, seed: 10.3 });
+  for (const [x, y] of [[10, 8], [11, 8], [10, 9], [21, 8], [22, 8], [22, 9],
+    [9, 22], [9, 23], [10, 23], [22, 22], [23, 22], [23, 23]]) {
+    if (LAND(b.at(x, y))) b.set(x, y, 'X');
+  }
+  b.rect(15, 19, 16, 23, 'P');
+  b.ramp(15, 19); b.ramp(16, 19);
+  palms(b, [[5, 12], [27, 13], [7, 25], [25, 24], [13, 6], [19, 6]]);
+  b.prop('tiki', 12, 24); b.prop('tiki', 20, 24);
+  b.prop('swan', 14, 16); b.prop('swan', 17, 16, { flip: true });
+  b.prop('buoy_red', 12, 14); b.prop('buoy_yel', 19, 17);
+  ringGates(b, 6, 10.5, 10, 1.6);
+  scatterRelics(b, ['medal', 'tape', 'cd', 'disk'], [[4, 6], [27, 6], [4, 27], [27, 27]]);
+  b.spawn = openTile(b, 16, 27, LAND);
   return b.done({
-    name: 'pool_temple', tagline: 'O templo do Orkut. De noite ele brilha.',
+    name: 'ILHA DA LUA', tagline: 'Ilha tranquila sob o luar, com uma lagoa que reflete o céu inteiro.',
     theme: 'night', weather: 'night', ambient: 'temple',
   });
 }
 
 function heaven() {
-  const b = new Builder(32, 32, 'W');
-  b.border('X');
-  // floating decks over open water
-  const decks = [[3, 4, 9, 9], [22, 3, 28, 9], [3, 22, 9, 28], [22, 22, 28, 28],
-    [13, 13, 18, 18], [12, 3, 15, 7], [16, 24, 19, 28]];
-  for (const [x0, y0, x1, y1] of decks) {
-    b.rect(x0, y0, x1, y1, 'G');
-    b.ring(x0, y0, x1, y1, 'deck0');
+  const b = new Builder(34, 34, 'W');
+  fillSea(b);
+  const isles = [
+    { cx: 8.5, cy: 9.5, rx: 5.6, ry: 5.2, seed: 11.2 },
+    { cx: 25.5, cy: 8.5, rx: 5.0, ry: 4.6, seed: 12.7 },
+    { cx: 10.5, cy: 25.5, rx: 6.0, ry: 5.4, seed: 13.4 },
+    { cx: 25.5, cy: 25.5, rx: 5.4, ry: 5.0, seed: 14.9 },
+  ];
+  for (const isle of isles) blob(b, { ...isle, core: 'g', beach: 'S', wob: 0.13 });
+  // shallow sandbars link the islets into one ridable archipelago
+  const bar = (x0, y0, x1, y1) => {
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
+    for (let k = 0; k <= n; k++) {
+      const x = Math.round(x0 + ((x1 - x0) * k) / n);
+      const y = Math.round(y0 + ((y1 - y0) * k) / n);
+      if (b.at(x, y) === 'W') b.set(x, y, 'w');
+      if (b.at(x + 1, y) === 'W') b.set(x + 1, y, 'w');
+    }
+  };
+  bar(12, 12, 22, 12);
+  bar(12, 13, 12, 22);
+  bar(22, 13, 22, 22);
+  palms(b, [[3, 8], [6, 4], [29, 7], [26, 4], [6, 29], [10, 29], [29, 29], [26, 26]]);
+  beachProps(b, [[8, 6], [25, 5], [8, 28]]);
+  b.prop('tiki', 11, 23); b.prop('tiki', 24, 22);
+  b.prop('crate', 13, 26, { solid: true }); b.prop('barrel', 24, 28, { solid: true });
+  b.prop('buoy_red', 13, 12); b.prop('buoy_yel', 22, 12);
+  b.prop('buoy_blu', 12, 22); b.prop('buoy_red', 22, 22);
+  for (const [x, y] of [[8, 9], [25, 8], [10, 25], [25, 25], [17, 13], [17, 22]]) {
+    const p = openTile(b, x, y, DRY);
+    b.gate(p.x, p.y);
   }
-  b.rect(14, 15, 17, 16, 'W');
-  for (const [x, y] of [[6, 6], [25, 6], [6, 25], [15, 15]]) b.ramp(x, y, true);
-  b.ramp(10, 15, true); b.ramp(21, 16, true); b.ramp(15, 10, true); b.ramp(16, 21, true);
-  b.prop('disco', 15, 12);
-  b.prop('floodlight', 13, 12); b.prop('floodlight', 18, 12, { flip: true });
-  b.prop('speaker', 4, 12, { solid: true }); b.prop('speaker', 27, 12, { solid: true, flip: true });
-  b.prop('swan', 11, 12); b.prop('swan', 20, 19, { flip: true });
-  b.prop('buoy_blu', 11, 10); b.prop('buoy_blu', 21, 10); b.prop('buoy_red', 11, 21);
-  b.prop('buoy_yel', 21, 21); b.prop('buoy_yel', 6, 12); b.prop('buoy_red', 25, 20);
-  [[15, 2], [29, 15], [15, 29], [2, 16], [12, 5], [19, 26]].forEach(([x, y]) => b.gate(x, y));
-  b.relic(4, 4, 'floppy'); b.relic(27, 27, 'cd'); b.relic(15, 16, 'phone'); b.relic(26, 4, 'mouse');
-  b.spawn = { x: 15, y: 29 };
+  scatterRelics(b, ['floppy', 'cd', 'phone', 'mouse'], [[7, 10], [27, 10], [8, 27], [27, 27]]);
+  b.spawn = openTile(b, 10, 29, LAND);
   return b.done({
-    name: 'surf_heaven', tagline: 'Servidor secreto. Não conta pra ninguém.',
-    theme: 'glitch', weather: 'glitch', ambient: 'glitch',
+    name: 'ARQUIPÉLAGO SECRETO', tagline: 'Quatro ilhotas ligadas por bancos de areia, longe de todo mapa.',
+    theme: 'glitch', weather: 'dusk', ambient: 'beach',
+  });
+}
+
+/* --------------------------------------------------------- NON-ISLAND ARENAS
+   The later chapters leave the postcard islands behind: a drowned kelp maze,
+   a ruined city grid and a canyon cut through the trench wall. Same tiles,
+   same gates, completely different shapes to read at speed. */
+
+function kelpMaze() {
+  const b = new Builder(32, 32, 'w');
+  b.border('X', 1);
+  // five long kelp walls with one gap each, alternating across the arena
+  const bands = [5, 10, 15, 20, 25];
+  const gaps = [5, 26, 16, 5, 26];
+  bands.forEach((y, i) => {
+    for (let x = 2; x < 30; x++) { b.set(x, y, 'X'); b.set(x, y + 1, 'X'); }
+    for (let k = -3; k <= 3; k++) { b.set(gaps[i] + k, y, 'w'); b.set(gaps[i] + k, y + 1, 'w'); }
+    // ragged kelp growth hanging off each wall
+    for (let x = 3; x < 29; x += 4) {
+      if (b.at(x, y) === 'X' && (x + y) % 3 === 0) b.set(x, y - 1, 'X');
+    }
+  });
+  // nursery pockets with a little sand and shells
+  for (const [x, y] of [[3, 8], [27, 13], [4, 18], [27, 23], [14, 28], [18, 3]]) {
+    b.rect(x, y, x + 1, y + 1, 'S');
+    b.prop('buoy_yel', x, y);
+  }
+  b.prop('crate', 4, 29, { solid: true });
+  b.prop('barrel', 27, 29, { solid: true });
+  b.prop('tiki', 8, 28);
+  b.prop('buoy_red', 22, 8); b.prop('buoy_blu', 10, 13);
+  b.prop('buoy_yel', 22, 18); b.prop('buoy_red', 10, 23);
+  // a slalom line of gates up the only clear lane
+  for (const [x, y] of [[16, 29], [5, 27], [26, 22], [16, 17], [5, 12], [26, 7], [16, 2]]) {
+    b.gate(x, y);
+  }
+  scatterRelics(b, ['cd', 'tape', 'floppy', 'cap'], [[3, 4], [28, 6], [3, 24], [28, 26]]);
+  b.spawn = openTile(b, 16, 29, (ch) => ch === 'w' || ch === 'S');
+  return b.done({
+    name: 'LABIRINTO DE KELP', tagline: 'Paredões de kelp, corredores estreitos e uma linha de bóias pra decorar.',
+    theme: 'kelp', weather: 'sun', ambient: 'beach',
+  });
+}
+
+function sunkenCity() {
+  const b = new Builder(34, 34, 'w');
+  b.border('X', 1);
+  // five-by-five blocks of drowned plaza with two-tile water streets
+  for (let by = 0; by < 5; by++) {
+    for (let bx = 0; bx < 5; bx++) {
+      const x0 = 2 + bx * 6, y0 = 2 + by * 6;
+      const ruined = (bx * 3 + by * 2) % 4 === 0;
+      b.rect(x0, y0, x0 + 3, y0 + 3, ruined ? 'X' : 'S');
+      if (ruined) {
+        b.rect(x0 + 1, y0 + 1, x0 + 2, y0 + 2, 'S'); // courtyard inside the ruin
+        b.prop('floodlight', x0, y0);
+      } else if ((bx + by) % 2 === 0) {
+        b.rect(x0 + 1, y0 + 1, x0 + 2, y0 + 2, 'P'); // pier platform
+        b.prop('crate', x0 + 1, y0 + 1, { solid: true });
+      }
+      // a temple pillar on every other corner
+      if ((bx + by) % 3 === 1) b.set(x0 + 3, y0, 'X');
+    }
+  }
+  // central canal, wider than the streets
+  b.rect(0, 15, 33, 18, 'w');
+  b.rect(15, 0, 18, 33, 'w');
+  // navigational buoys and gates down the canal
+  for (const [x, y] of [[16, 31], [16, 25], [16, 19], [10, 16], [24, 16], [16, 11], [16, 4]]) {
+    b.gate(x, y);
+  }
+  b.prop('tiki', 3, 32); b.prop('tiki', 30, 32);
+  b.prop('buoy_red', 16, 28); b.prop('buoy_yel', 16, 23);
+  b.prop('buoy_blu', 12, 16); b.prop('buoy_red', 21, 16);
+  b.prop('rail', 14, 9); b.prop('rail', 19, 9, { flip: true });
+  scatterRelics(b, ['disk', 'phone', 'medal', 'mouse'], [[3, 3], [30, 3], [3, 30], [30, 30]]);
+  b.spawn = openTile(b, 16, 32, (ch) => ch === 'w' || ch === 'S');
+  return b.done({
+    name: 'CIDADE AFUNDADA', tagline: 'Quarteirões de pedra alagados, ruínas e um canal que corta o mapa inteiro.',
+    theme: 'glitch', weather: 'dusk', ambient: 'temple',
+  });
+}
+
+function trenchRun() {
+  const b = new Builder(38, 26, 'X');
+  // a serpentine canyon carved into solid trench wall
+  for (let y = 1; y < b.h - 1; y++) {
+    const cx = Math.round(18 + Math.sin(y * 0.34 + 0.6) * 8);
+    const halfW = 3 + (y % 7 === 0 ? 2 : 0);
+    for (let x = cx - halfW; x <= cx + halfW; x++) b.set(x, y, 'w');
+    // eroded sand shelf on the inside of every bend
+    for (let x = cx + halfW + 1; x <= cx + halfW + 2; x++) {
+      if (b.at(x, y) === 'X' && (x + y) % 5 !== 0) b.set(x, y, 'S');
+    }
+    for (let x = cx - halfW - 1; x >= cx - halfW - 2; x--) {
+      if (b.at(x, y) === 'X' && (x * 2 + y) % 7 === 0) b.set(x, y, 'g');
+    }
+  }
+  // vent chimneys in the wall, marked with lights so the canyon reads
+  for (const [x, y] of [[8, 5], [29, 9], [9, 14], [28, 19], [18, 23], [18, 2]]) {
+    if (b.at(x, y) === 'X') b.prop('floodlight', x, y);
+  }
+  b.prop('rail', 6, 20); b.prop('rail', 31, 12, { flip: true });
+  b.prop('crate', 16, 24, { solid: true });
+  b.prop('barrel', 21, 6, { solid: true });
+  b.prop('buoy_red', 18, 22); b.prop('buoy_yel', 10, 17);
+  b.prop('buoy_blu', 27, 12); b.prop('buoy_red', 18, 7);
+  for (const [x, y] of [[18, 24], [11, 17], [26, 13], [18, 8], [18, 3]]) b.gate(x, y);
+  scatterRelics(b, ['tape', 'cd', 'disk', 'floppy'], [[18, 25], [6, 18], [31, 10], [18, 2]]);
+  b.spawn = openTile(b, 18, 24, (ch) => ch === 'w' || ch === 'S');
+  return b.done({
+    name: 'CANYON DA FOSSA', tagline: 'Um desfiladeiro em zigue-zague na parede da fossa, com fontes quentes na rocha.',
+    theme: 'storm', weather: 'storm', ambient: 'storm',
   });
 }
 
@@ -448,7 +654,7 @@ function village2000() {
   b.prop('buoy_red', 177, 146); b.prop('buoy_yel', 178, 148);
   b.prop('tiki', 165, 142); b.prop('tiki', 176, 142);
 
-  // beach furniture from the Habbofont furni art
+  // beach furniture and palms from the shared natural art
   b.prop('hammock', 164, 84); b.prop('hammock', 165, 188);
   b.prop('tiki', 90, 92); b.prop('tiki', 120, 92);
 
@@ -528,6 +734,9 @@ export const MAPS = {
   cs_surf_assault: assault,
   pool_temple: temple,
   surf_heaven: heaven,
+  surf_kelp: kelpMaze,
+  surf_city: sunkenCity,
+  surf_trench: trenchRun,
 };
 
 export const MAP_ORDER = Object.keys(MAPS);
@@ -547,47 +756,35 @@ function themes(fn) {
    Every arena gets a themed outer ring: the original layout is scaled up and
    its old border opened, so the map roughly triples in area without anyone
    having to redraw seven layouts by hand. */
-const MAP_SCALE = 1.45;
-const RING = 8;
-
-function surfaceFor(theme) {
-  if (theme === 'ice') return 'I';
-  if (theme === 'sun' || theme === 'dust') return 'S';
-  if (theme === 'storm') return 'D';
-  if (theme === 'night') return 'G';
-  if (theme === 'glitch') return 'W';
-  return 'd';
-}
+const MAP_SCALE = 1.55;
+const RING = 10;
 
 function clampInt(v, a, b) { return v < a ? a : v > b ? b : v; }
 
+/* Scale the authored island up, then dress the new ocean ring with outer
+   islets, sandbars, extra gates and ramps. No walls: the arena stays one
+   continuous ocean instead of a boxed arena. */
 function expandArena(base) {
   const S = MAP_SCALE, M = RING;
   const coreW = Math.round(base.w * S), coreH = Math.round(base.h * S);
   const w = coreW + M * 2, h = coreH + M * 2;
-  const surface = surfaceFor(base.theme);
-  const b = new Builder(w, h, surface);
+  const b = new Builder(w, h, 'W');
 
   for (let y = 0; y < coreH; y++) {
     const sy = clampInt(Math.floor(y / S), 0, base.h - 1);
     for (let x = 0; x < coreW; x++) {
       const sx = clampInt(Math.floor(x / S), 0, base.w - 1);
-      let ch = base.rows[sy][sx];
-      const oldRim = sx === 0 || sy === 0 || sx === base.w - 1 || sy === base.h - 1;
-      if (ch === 'X' && oldRim) ch = surface;
-      b.set(x + M, y + M, ch);
+      b.set(x + M, y + M, base.rows[sy][sx]);
     }
   }
-  b.border('X');
 
-  // old props/gates/relics follow the scaling
   for (const p of base.props) {
     b.prop(p.kind, M + Math.round(p.gx * S), M + Math.round(p.gy * S),
       p.solid ? { solid: true, flip: p.flip } : { flip: p.flip });
   }
-  // Scaling can round a gate onto an ice block or another wall. Keep the
-  // original spot when it is open, otherwise use the nearest open tile so a
-  // gate can never become an inaccessible target.
+
+  // Scaling can round a gate onto a cliff or a prop. Keep the original spot
+  // when it is open, otherwise use the nearest open tile.
   const gateTaken = new Set();
   const gateSpot = (x, y) => {
     for (let r = 0; r < Math.max(w, h); r++) {
@@ -612,55 +809,66 @@ function expandArena(base) {
     const p = gateSpot(M + Math.round(g.x * S), M + Math.round(g.y * S));
     b.gate(p.x, p.y);
   }
-  for (const r of base.relics) b.relic(M + Math.round(r.x * S), M + Math.round(r.y * S), r.id);
+  for (const r of base.relics) {
+    const p = openTile(b, M + Math.round(r.x * S), M + Math.round(r.y * S),
+      (ch) => ch === 'S' || ch === 'g' || ch === 'I');
+    b.relic(p.x, p.y, r.id);
+  }
 
-  // ring furniture: new routes, new jump lines, new corners to explore
-  const cx = Math.floor(w / 2), cy = Math.floor(h / 2);
-  const rim = [
-    { x: M + 3, y: cy }, { x: w - M - 4, y: cy },
-    { x: cx, y: M + 3 }, { x: cx, y: h - M - 4 },
-    { x: M + 3, y: M + 3 }, { x: w - M - 4, y: h - M - 4 },
-    { x: w - M - 4, y: M + 3 }, { x: M + 3, y: h - M - 4 },
+  // four outer islets in the corners of the ocean ring
+  const corners = [
+    { x: M / 2, y: M / 2, seed: 31.4 },
+    { x: w - M / 2, y: M / 2, seed: 32.7 },
+    { x: M / 2, y: h - M / 2, seed: 33.9 },
+    { x: w - M / 2, y: h - M / 2, seed: 34.6 },
   ];
-  for (const g of rim) {
-    const k = g.x + ',' + g.y;
-    if (b.at(g.x, g.y) !== 'X' && !gateTaken.has(k)) {
-      b.gate(g.x, g.y);
-      gateTaken.add(k);
+  const isleTops = [];
+  for (const c of corners) {
+    blob(b, { cx: c.x, cy: c.y, rx: 3.6, ry: 3.4, core: 'g', beach: 'S', seed: c.seed, wob: 0.15 });
+    const top = openTile(b, Math.round(c.x), Math.round(c.y), (ch) => ch === 'S' || ch === 'g');
+    isleTops.push(top);
+    b.prop('tree_palm', top.x, top.y);
+    const rp = openTile(b, top.x + 1, top.y + 1, (ch) => ch === 'S' || ch === 'g');
+    b.ramp(rp.x, rp.y, true);
+  }
+
+  // shallow sandbars stitch each islet back toward the main island
+  const bar = (x0, y0, x1, y1) => {
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
+    for (let k = 0; k <= n; k++) {
+      const x = Math.round(x0 + ((x1 - x0) * k) / n);
+      const y = Math.round(y0 + ((y1 - y0) * k) / n);
+      if (b.at(x, y) === 'W') b.set(x, y, 'w');
+      if (b.at(x + 1, y) === 'W') b.set(x + 1, y, 'w');
     }
-  }
+  };
+  bar(M / 2, M / 2, M + 3, M + 3);
+  bar(w - M / 2, M / 2, w - M - 3, M + 3);
+  bar(M / 2, h - M / 2, M + 3, h - M - 3);
+  bar(w - M / 2, h - M / 2, w - M - 3, h - M - 3);
 
-  const palms = base.theme === 'sun' || base.theme === 'dust';
-  const iced = base.theme === 'ice';
-  rim.forEach((p, i) => {
-    if (palms && i % 2 === 0) b.prop('tree_palm', p.x, p.y + 1);
-    if (iced) b.prop('buoy_blu', p.x, p.y + 1);
-  });
-  for (const [x, y] of [[M + 1, M + 1], [w - M - 2, M + 1], [M + 1, h - M - 2], [w - M - 2, h - M - 2]]) {
-    b.prop('floodlight', x, y, { flip: x > cx });
-    b.prop('barrel', x + (x > cx ? -1 : 1), y, { solid: true });
+  // extra buoys out in the ring and one relic per outer islet
+  for (const [gx, gy] of [[M / 2, h / 2], [w - M / 2, h / 2],
+    [w / 2, M / 2], [w / 2, h - M / 2]]) {
+    const p = openTile(b, Math.round(gx), Math.round(gy),
+      (ch) => ch === 'w' || ch === 'S' || ch === 'g');
+    const k = p.x + ',' + p.y;
+    if (!gateTaken.has(k)) { b.gate(p.x, p.y); gateTaken.add(k); }
   }
-  for (const [x, y] of [[cx - 4, M + 2], [cx + 4, h - M - 3], [M + 2, cy + 4], [w - M - 3, cy - 4]]) {
-    b.prop('speaker', x, y, { solid: true, flip: x > cx });
-    b.prop('umbrella', x + 2, y + (y > cy ? -1 : 1));
-    b.prop('chair', x + 1, y + (y > cy ? -1 : 1));
-  }
-  b.ramp(M + 1, cy, true); b.ramp(w - M - 2, cy, true);
-  b.ramp(cx, M + 1, true); b.ramp(cx, h - M - 2, true);
+  b.relic(isleTops[0].x, isleTops[0].y, 'cd');
+  b.relic(isleTops[1].x, isleTops[1].y, 'cap');
+  b.relic(isleTops[2].x, isleTops[2].y, 'floppy');
+  b.relic(isleTops[3].x, isleTops[3].y, 'tape');
 
-  // two extra collectibles live out in the new ring
-  b.relic(M + 2, h - M - 4, 'cd');
-  b.relic(w - M - 3, M + 4, 'cap');
-
-  const spawn = { x: cx, y: h - M + 1 };
-  b.prop('ladder', spawn.x - 1, spawn.y - 1);
-  b.prop('ladder', spawn.x + 2, spawn.y - 1, { flip: true });
+  // spawn on the scaled south beach, never in water or inside a cliff
+  const spawn = openTile(b,
+    M + Math.round(base.spawn.x * S),
+    M + Math.round(base.spawn.y * S),
+    (ch) => ch === 'S' || ch === 'g' || ch === 'I');
 
   return b.done({
-    ...base,
-    w, h, rows: b.rows, props: b.props, gates: b.gates, relics: b.relics,
-    spawn,
-    dock: { x: spawn.x, y: spawn.y - 1 },
+    ...base, w, h, rows: b.rows, props: b.props, gates: b.gates, relics: b.relics,
+    spawn, dock: { x: spawn.x, y: spawn.y - 1 },
     baseSize: { w: base.w, h: base.h },
   });
 }
@@ -700,12 +908,15 @@ export function getMap(id) {
 }
 
 export const MAP_META = {
-  fy_pool_day: { label: 'fy_pool_day', note: 'clássico', stars: 1 },
-  fy_iceworld: { label: 'fy_iceworld', note: 'gelo', stars: 2 },
-  surf_lagoon: { label: 'surf_lagoon', note: 'lagoa', stars: 2 },
-  de_surf_dust: { label: 'de_surf_dust', note: 'deserto', stars: 3 },
-  cs_surf_assault: { label: 'cs_surf_assault', note: 'tempestade', stars: 4 },
-  pool_temple: { label: 'pool_temple', note: 'noite', stars: 4 },
-  surf_heaven: { label: 'surf_heaven', note: '???', stars: 5 },
-  vila2000: { label: 'vila2000', note: 'vila', stars: 5 },
+  fy_pool_day: { label: 'ENSEADA DO CORAL', note: 'recife', stars: 1 },
+  fy_iceworld: { label: 'GELEIRA DO NORTE', note: 'fiorde', stars: 2 },
+  surf_lagoon: { label: 'LAGOA TURQUESA', note: 'atol', stars: 2 },
+  de_surf_dust: { label: 'DUNAS DO POENTE', note: 'dunas', stars: 3 },
+  cs_surf_assault: { label: 'COSTA DA TEMPESTADE', note: 'falésias', stars: 4 },
+  pool_temple: { label: 'ILHA DA LUA', note: 'luar', stars: 4 },
+  surf_heaven: { label: 'ARQUIPÉLAGO SECRETO', note: 'ilhas', stars: 5 },
+  surf_kelp: { label: 'LABIRINTO DE KELP', note: 'labirinto', stars: 3 },
+  surf_city: { label: 'CIDADE AFUNDADA', note: 'ruínas', stars: 4 },
+  surf_trench: { label: 'CANYON DA FOSSA', note: 'canyon', stars: 5 },
+  vila2000: { label: 'VILA 2000', note: 'vila', stars: 5 },
 };

@@ -7,10 +7,12 @@ import { t } from './i18n.js';
 
 export const VIEW = { W: 640, H: 360 };
 
-/* Pixel-art grid: the 640x360 stage is drawn into a buffer around this size
-   and blown back up with nearest-neighbour in present(), so sprites, tiles,
-   panels and type all land on the same chunky pixels. */
-export const PIXEL_SCALE = 0.75;
+/* Pixel-art grid: the stage is rendered at (close to) one buffer pixel per
+   device pixel, then nearest-neighbour scaled by an exact whole block count.
+   It used to sit at 0.75, which on a 2x display meant every art pixel became
+   a 3-device-pixel brick; a full 1.0 keeps the chunky edges the art has but
+   stops the tiles and sprites from looking blurred-up. */
+export const PIXEL_SCALE = 1.0;
 
 /* One UI typeface for the whole game. Comic Relief (an open Comic Sans) is
    shipped in assets/fonts and inlined into the single-file build, so the look
@@ -168,7 +170,8 @@ export class Input {
     this.anyInput = false;
 
     window.addEventListener('keydown', (e) => {
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+      // Tab opens the scoring card, so it must not move focus off the canvas
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(e.code)) e.preventDefault();
       if (!this.keys.has(e.code)) this.pressed.add(e.code);
       this.keys.add(e.code);
       if (e.key && e.key.length === 1) this.typed += e.key;
@@ -223,7 +226,6 @@ export class Assets {
   constructor() {
     this.images = {};
     this.atlas = {};
-    this.buizel = null;
   }
   async load() {
     const img = (src) => new Promise((res, rej) => {
@@ -232,22 +234,9 @@ export class Assets {
       i.onerror = () => rej(new Error('failed to load ' + src));
       i.src = src;
     });
-    const [atlasJson, buizelJson] = await Promise.all([
-      fetch('assets/atlas.json').then((r) => r.json()),
-      fetch('assets/buizel.json').then((r) => r.json()),
-    ]);
-    const variantNames = Object.keys(buizelJson.variants || { classic: buizelJson.atlas });
-    const [atlasImg, ...coatImgs] = await Promise.all([
-      img('assets/' + atlasJson.image),
-      ...variantNames.map((v) => img('assets/' + buizelJson.variants[v])),
-    ]);
+    const atlasJson = await fetch('assets/atlas.json').then((r) => r.json());
     this.atlas = atlasJson.frames;
-    this.images.atlas = atlasImg;
-    this.buizel = buizelJson;
-    this.coats = {};
-    variantNames.forEach((name, i) => { this.coats[name] = coatImgs[i]; });
-    this.images.buizel = this.coats.classic || coatImgs[0];
-    this.coatNames = variantNames;
+    this.images.atlas = await img('assets/' + atlasJson.image);
   }
   has(name) { return !!this.atlas[name]; }
   frame(name) { return this.atlas[name]; }
@@ -273,28 +262,6 @@ export class Assets {
     if (alpha < 1) ctx.globalAlpha = alpha;
     ctx.drawImage(this.images.atlas, f[0], f[1], f[2], f[3], dx, dy,
       Math.round(f[2] * scale), Math.round(f[3] * scale));
-    if (alpha < 1) ctx.globalAlpha = 1;
-  }
-  /** draw a Buizel animation frame, anchored at the sheet's feet anchor */
-  drawBuizel(ctx, anim, index, x, y, flip = false, alpha = 1, coat = 'classic',
-    scaleX = 1, scaleY = 1) {
-    const a = this.buizel.anims[anim];
-    if (!a || !a.frames.length) return;
-    const fr = a.frames[clamp(index, 0, a.frames.length - 1)];
-    const w = this.buizel.frameW, h = this.buizel.frameH;
-    const [ax, ay] = this.buizel.anchor;
-    const src = this.coats[coat] || this.images.buizel;
-    if (alpha < 1) ctx.globalAlpha = alpha;
-    ctx.save();
-    ctx.translate(Math.round(x), Math.round(y));
-    if (flip) ctx.scale(-1, 1);
-    if (scaleX !== 1 || scaleY !== 1) {
-      ctx.scale(scaleX, scaleY);
-      ctx.drawImage(src, fr.x, fr.y, w, h, -ax, -ay, w, h);
-    } else {
-      ctx.drawImage(src, fr.x, fr.y, w, h, -ax, -ay, w, h);
-    }
-    ctx.restore();
     if (alpha < 1) ctx.globalAlpha = 1;
   }
 }

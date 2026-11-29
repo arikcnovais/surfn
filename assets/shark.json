@@ -1,0 +1,165 @@
+{
+ "image": "shark_atlas.png",
+ "cellW": 228,
+ "cellH": 224,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 228,
+   "h": 224,
+   "ax": 122,
+   "ay": 216
+  },
+  {
+   "x": 228,
+   "y": 0,
+   "w": 228,
+   "h": 224,
+   "ax": 122,
+   "ay": 216
+  },
+  {
+   "x": 456,
+   "y": 0,
+   "w": 228,
+   "h": 224,
+   "ax": 122,
+   "ay": 216
+  },
+  {
+   "x": 0,
+   "y": 224,
+   "w": 228,
+   "h": 224,
+   "ax": 122,
+   "ay": 216
+  },
+  {
+   "x": 228,
+   "y": 224,
+   "w": 228,
+   "h": 224,
+   "ax": 122,
+   "ay": 216
+  },
+  {
+   "x": 456,
+   "y": 224,
+   "w": 228,
+   "h": 224,
+   "ax": 122,
+   "ay": 216
+  },
+  {
+   "x": 0,
+   "y": 448,
+   "w": 228,
+   "h": 224,
+   "ax": 122,
+   "ay": 216
+  },
+  {
+   "x": 456,
+   "y": 448,
+   "w": 228,
+   "h": 224,
+   "ax": 122,
+   "ay": 216
+  }
+ ],
+ "facing": "left",
+ "drawScale": 0.466,
+ "anims": {
+  "cruise": [
+   3,
+   3,
+   2,
+   3
+  ],
+  "carve": [
+   4,
+   0,
+   5,
+   0
+  ],
+  "boost": [
+   2,
+   1,
+   2,
+   4
+  ],
+  "air": [
+   1,
+   1,
+   0,
+   1
+  ],
+  "wipe": [
+   6,
+   6,
+   6,
+   6
+  ]
+ },
+ "portrait": {
+  "frame": 3,
+  "x": 75,
+  "y": 35,
+  "w": 94,
+  "h": 93
+ },
+ "skins": {
+  "branco": "shark_branco.png",
+  "tigre": "shark_tigre.png",
+  "azul": "shark_azul.png",
+  "martelo": "shark_martelo.png",
+  "limao": "shark_limao.png",
+  "lixa": "shark_lixa.png",
+  "baleia": "shark_baleia.png",
+  "salmao": "shark_salmao.png",
+  "ponta": "shark_ponta.png"
+ },
+ "hairs": {
+  "azul": "shark_hair_azul.png",
+  "ciano": "shark_hair_ciano.png",
+  "turquesa": "shark_hair_turquesa.png",
+  "violeta": "shark_hair_violeta.png",
+  "magenta": "shark_hair_magenta.png",
+  "rosa": "shark_hair_rosa.png",
+  "ruivo": "shark_hair_ruivo.png",
+  "loiro": "shark_hair_loiro.png",
+  "castanho": "shark_hair_castanho.png",
+  "lima": "shark_hair_lima.png",
+  "prata": "shark_hair_prata.png",
+  "branco": "shark_hair_branco.png",
+  "preto": "shark_hair_preto.png"
+ },
+ "shirts": {
+  "azul": "shark_shirt_azul.png",
+  "verde": "shark_shirt_verde.png",
+  "amarelo": "shark_shirt_amarelo.png",
+  "rosa": "shark_shirt_rosa.png",
+  "roxo": "shark_shirt_roxo.png",
+  "preto": "shark_shirt_preto.png",
+  "branco": "shark_shirt_branco.png"
+ },
+ "pants": {
+  "preto": "shark_pants_preto.png",
+  "branco": "shark_pants_branco.png",
+  "vermelho": "shark_pants_vermelho.png",
+  "verde": "shark_pants_verde.png",
+  "roxo": "shark_pants_roxo.png",
+  "amarelo": "shark_pants_amarelo.png",
+  "rosa": "shark_pants_rosa.png"
+ },
+ "boards": {
+  "lava": "shark_board_lava.png",
+  "natureza": "shark_board_natureza.png",
+  "agua": "shark_board_agua.png",
+  "areia": "shark_board_areia.png",
+  "ouro": "shark_board_ouro.png",
+  "neon": "shark_board_neon.png",
+  "gelo": "shark_board_gelo.png"
+ }
+}

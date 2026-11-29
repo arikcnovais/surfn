@@ -1,19 +1,28 @@
 /* =========================================================================
-   Rider — arcade surf physics for Zel and his rivals.
+   Rider — arcade surf physics for the protagonist and the rivals.
    Carving, turbo, ollies, ramp launches, tricks, bails and AI steering.
    ========================================================================= */
 import { clamp, rand, isoX, isoY, shadow, VIEW, textSize, UI_FONT } from '../engine/core.js';
 import { TRICKS } from './story.js';
 import { Nav } from './nav.js';
 
+/* Ring and name-tag colours follow the real-shark coats worn by the cast
+   rather than the old neon rival palette: great white, tiger, blue,
+   hammerhead, lemon, nurse, whale and salmon. */
 export const RIVAL_TINT = {
-  zel: '#ffe066', roxo: '#b07cff', verde: '#7ee081', dourado: '#ffd24d',
-  sombra: '#ff5a5f', gelo: '#d7dde3', azul: '#5fb3ff', rosa: '#ff8fc7',
-  lenda: '#e6cf8e',
+  zel: '#e9e4d6', roxo: '#a89a83', verde: '#c3c8cf', dourado: '#d8c09a',
+  sombra: '#9aa1ab', gelo: '#eef2f6', azul: '#8fa3b5', rosa: '#e6d6c4',
+  lenda: '#efe9dc',
+  // real-shark coats double as ring colours when a rival rides one
+  branco: '#e9e4d6', tigre: '#c9a27a', azul: '#7fa8d8', martelo: '#b8ab97',
+  limao: '#cfd07a', lixa: '#d8b48a', baleia: '#8d9fb0', salmao: '#e8a8a8',
+  ponta: '#eef2f6',
 };
 
-const ACCEL = 34;
-const GRAV = 760;
+// Slightly quicker arcade board: more bite on the carve, higher terrain caps
+// and a livelier boost, without turning a chapter into a 20-second sprint.
+const ACCEL = 44;
+const GRAV = 780;
 
 // Each rival reads the same map with its own habits. Collectors detour for
 // relics, hunters spend turbo early, and line riders hold the tightest arc.
@@ -23,19 +32,25 @@ const AI_STYLE = {
 };
 
 function baseTop(tile) {
-  if (tile === 'I') return 12.5;
-  if (tile === 'D' || tile === 'd') return 8.2;
-  if (tile === 'G') return 8.6;
-  if (tile === 'P' || tile === 'S') return 7.4;
-  if (tile === 'w') return 9.2;
-  if (tile === 'W') return 10.2;
-  return 8.2;
+  if (tile === 'I') return 13.6;
+  if (tile === 'D' || tile === 'd') return 8.9;
+  if (tile === 'G') return 9.3;
+  if (tile === 'P' || tile === 'S') return 8.0;
+  if (tile === 'w') return 9.9;
+  if (tile === 'W') return 11.0;
+  return 8.9;
 }
 
 export class Rider {
   constructor(map, opts = {}) {
-    this.name = opts.name || 'Zel';
-    this.variant = opts.variant || 'zel';
+    this.name = opts.name || 'Protagonist';
+    this.variant = opts.variant || 'branco';
+    // hair colour overlay; rivals fall back to their cast colour in art.js
+    this.hair = opts.hair || null;
+    // v4 outfit: shirt and shorts are separate overlays from the shark coat
+    this.shirt = opts.shirt || 'laranja';
+    this.pants = opts.pants || 'jeans';
+    this.board = opts.board || 'onda';
     this.isPlayer = !!opts.isPlayer;
     this.ai = opts.ai || 0;
     this.speedMul = opts.speedMul || 1;
@@ -69,6 +84,7 @@ export class Rider {
     this.rampCd = 0;
     this.lockT = 0;
     this.trick = null;
+    this.airChain = [];
     this.lastTrick = null;
     this.combo = 0;
     this.comboT = 0;
@@ -101,28 +117,38 @@ export class Rider {
     this.contestKey = '';
     this.stuckT = 0;
     this.sprayT = 0;
-    this.dirName = 'down';
+    this.dirName = 'left';
     this.wet = false;
     this.camLead = { x: 0, y: 0 };
+    // flow: clean, committed riding. Carves, airs and gates fill it; bails
+    // empty it. At full flow the board is faster and the whole ride glows.
+    this.flow = 0;
+    this.carveT = 0;
+    this.carveSide = 0;
+    this.dashT = 0;
+    this.dashCd = 0;
+    this.landT = 0;
   }
 
   get speed() { return Math.hypot(this.vx, this.vy); }
 
+  /* The V3 shark is drawn in profile: there is no back or front view to switch
+     to, so the only facing that exists is the horizontal flip. Screen x in the
+     iso projection is (vx - vy); below that threshold the rider is heading
+     straight into or out of the screen and simply keeps the last profile. */
   dirNameFor(vx, vy) {
     const sx = (vx - vy) * 24;
-    const sy = (vx + vy) * 12;
-    if (Math.hypot(sx, sy) < 0.3) return this.dirName;
-    if (Math.abs(sx) > Math.abs(sy) * 1.35) return sx > 0 ? 'right' : 'left';
-    if (Math.abs(sy) > Math.abs(sx) * 1.35) return sy > 0 ? 'down' : 'up';
-    return this.dirName; // keep the current view while crossing an axis
+    if (Math.abs(sx) < 0.85) return this.dirName;
+    return sx > 0 ? 'right' : 'left';
   }
 
   launch(power = 1) {
     if (this.air) return;
     this.air = true;
     this.z = 1;
-    this.vz = (205 + this.speed * 7) * power;
+    this.vz = (238 + this.speed * 6.5) * power;
     this.airT = 0;
+    this.airChain = [];
     this.rampCd = 0.7;
   }
 
@@ -130,18 +156,36 @@ export class Rider {
     if (this.air || this.jumpCd > 0) return false;
     this.air = true;
     this.z = 1;
-    this.vz = 165;
-    this.jumpCd = 0.35;
+    this.vz = 250;
+    this.jumpCd = 0.32;
+    this.airChain = [];
     return true;
   }
 
   doTrick(key) {
+    // one live trick at a time; the next one can only start after this one
+    // finishes, which is the whole chaining decision on a big ramp air
     if (!this.air || this.trick) return null;
     const def = TRICKS[key];
     if (!def) return null;
     this.trick = { id: key, name: def.name, points: def.points, dur: def.dur,
       color: def.color, t: 0, label: def.label };
     return this.trick;
+  }
+
+  /* A finished trick banks immediately, so a long air can hold two or three
+     of them. Combo multiplies each one, and the chain pays a landing bonus. */
+  bankTrick(t, env) {
+    if (!t) return;
+    this.comboUp();
+    const pts = Math.round(t.points * this.combo);
+    this.addScore(pts);
+    this.turbo = clamp(this.turbo + 14, 0, 100);
+    this.flow = clamp(this.flow + 0.16, 0, 1);
+    this.airChain.push({ id: t.id, name: t.name, label: t.label, points: pts, color: t.color });
+    this.landedTrick = { name: t.name, points: pts, combo: this.combo, color: t.color };
+    this.landT = 0.2;
+    env?.onTrick?.(t, pts, this.combo);
   }
 
   addScore(n) { this.score += n * this.scoreMul; }
@@ -161,9 +205,12 @@ export class Rider {
     this.vx *= 0.12;
     this.vy *= 0.12;
     this.trick = null;
+    this.airChain = [];
     this.air = false;
     this.z = 0;
     this.vz = 0;
+    this.flow = 0;
+    this.carveT = 0;
     this.flash = 1;
     this.reason = reason;
   }
@@ -173,6 +220,7 @@ export class Rider {
     if (this.turbo < 12) return false;
     this.boostT = 0.9;
     this.turbo -= 10;
+    this.flow = clamp(this.flow + 0.18, 0, 1);
     sfx?.();
     return true;
   }
@@ -187,6 +235,10 @@ export class Rider {
     this.rampCd = Math.max(0, this.rampCd - dt);
     this.lockT = Math.max(0, this.lockT - dt);
     this.flash = Math.max(0, this.flash - dt * 2.6);
+    this.dashCd = Math.max(0, this.dashCd - dt);
+    this.dashT = Math.max(0, this.dashT - dt);
+    this.landT = Math.max(0, this.landT - dt);
+    this.flow = clamp(this.flow - dt * (this.air ? 0.045 : 0.085), 0, 1);
     if (this.comboT > 0) {
       this.comboT -= dt;
       if (this.comboT <= 0) this.combo = 0;
@@ -209,34 +261,74 @@ export class Rider {
         const nx = ix / il;
         const ny = iy / il;
         const ice = tile === 'I';
-        this.vx += nx * ACCEL * dt * (ice ? 0.55 : 1) * (this.air ? 0.35 : 1);
-        this.vy += ny * ACCEL * dt * (ice ? 0.55 : 1) * (this.air ? 0.35 : 1);
-        // carving on a curved line fills the turbo
+        // committed turns bite harder: the board pivots into the carve instead
+        // of sliding out, which is what makes the riding feel radical.
+        const bite = !this.air && this.speed > 6 ? 1.22 : 1;
+        this.vx += nx * ACCEL * bite * dt * (ice ? 0.55 : 1) * (this.air ? 0.42 : 1);
+        this.vy += ny * ACCEL * bite * dt * (ice ? 0.55 : 1) * (this.air ? 0.42 : 1);
+        // carving on a curved line fills the turbo and the flow meter
         const sp = this.speed;
         if (sp > 3.5 && !this.air) {
           const va = Math.atan2(this.vy, this.vx);
           const ia = Math.atan2(ny, nx);
           let diff = Math.abs(((ia - va + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
-          if (diff > 0.75) {
-            this.turbo = clamp(this.turbo + 16 * dt, 0, 100);
-            this.lean = clamp(this.lean + (diff - 0.7) * dt * 2.4, -0.34, 0.34);
+          if (diff > 0.55) {
+            this.turbo = clamp(this.turbo + 22 * dt, 0, 100);
+            this.flow = clamp(this.flow + dt * (0.30 + (diff - 0.55) * 0.42), 0, 1);
+            this.lean = clamp(this.lean + (diff - 0.5) * dt * 2.8, -0.4, 0.4);
+            this.carveT += dt;
+            this.carveSide = Math.sign(nx - ny) || this.carveSide;
+            // slash carve: a hard cut at speed re-aims the momentum. It costs
+            // a cooldown so it stays a moment, not a movement exploit.
+            if (diff > 2.15 && sp > 7.2 && this.dashCd <= 0 && this.lockT <= 0) {
+              this.dashCd = 1.35;
+              this.dashT = 0.34;
+              const keep = 0.42;
+              this.vx = this.vx * keep + nx * sp * 1.06;
+              this.vy = this.vy * keep + ny * sp * 1.06;
+              this.flow = clamp(this.flow + 0.14, 0, 1);
+              this.turbo = clamp(this.turbo + 6, 0, 100);
+            }
           } else {
             this.lean *= 1 - dt * 4;
           }
-          if (diff > 1.6 && sp > 6 && !this.air) this.vx *= 1 + 0.25 * dt;
+          if (diff > 1.4 && sp > 6) {
+            // hold the line through the turn instead of scrubbing the arc
+            const along = Math.cos(diff);
+            if (along < 0.3) {
+              this.vx += nx * sp * 0.26 * dt;
+              this.vy += ny * sp * 0.26 * dt;
+            }
+          }
+        } else {
+          this.carveT = Math.max(0, this.carveT - dt * 2.4);
         }
         this.sprayT += dt;
       } else {
         this.lean *= 1 - Math.min(1, dt * 5);
+        this.carveT = Math.max(0, this.carveT - dt * 3);
         const drag = tile === 'I' ? 0.55 : 1.9;
         this.vx *= Math.exp(-drag * dt);
         this.vy *= Math.exp(-drag * dt);
       }
+
+      // slope pump: dropping down the shelf feeds speed, climbing bleeds it.
+      // It is what makes the island's stepped terrain feel like a wave.
+      if (!this.air && this.speed > 1.5) {
+        const ahead = map.at(this.x + this.vx * 0.22, this.y + this.vy * 0.22);
+        const dh = baseTop(tile) - baseTop(ahead);
+        if (Math.abs(dh) > 0.2) {
+          const inv = 1 / this.speed;
+          this.vx += this.vx * inv * dh * 7.5 * dt;
+          this.vy += this.vy * inv * dh * 7.5 * dt;
+          if (dh > 0) this.flow = clamp(this.flow + dh * 0.035 * dt, 0, 1);
+        }
+      }
       if (this.boostT > 0) {
         const sp = this.speed;
         if (sp > 0.1) {
-          this.vx *= 1 + 2.3 * dt;
-          this.vy *= 1 + 2.3 * dt;
+          this.vx *= 1 + 2.6 * dt;
+          this.vy *= 1 + 2.6 * dt;
         }
       }
     } else if (this.lockT <= 0) {
@@ -244,8 +336,9 @@ export class Rider {
       this.vy *= Math.exp(-2.6 * dt);
     }
 
-    // speed cap by terrain
-    const top = baseTop(tile) * this.speedMul * (this.boostT > 0 ? 1.62 : 1);
+    // speed cap by terrain; flow lets a clean line run a little hotter
+    const flowMul = 1 + this.flow * 0.14;
+    const top = baseTop(tile) * this.speedMul * (this.boostT > 0 ? 1.7 : 1) * flowMul;
     let sp = this.speed;
     if (sp > top) {
       this.vx *= top / sp;
@@ -255,7 +348,7 @@ export class Rider {
     this.topSpeed = Math.max(this.topSpeed, this.speed);
     if (this.isPlayer) {
       if (this.boostT > 0) this.turbo = clamp(this.turbo - dt * 30, 0, 100);
-      else this.turbo = clamp(this.turbo + dt * 5.5, 0, 100);
+      else this.turbo = clamp(this.turbo + dt * 6.4, 0, 100);
     }
 
     // ramp launches
@@ -267,6 +360,14 @@ export class Rider {
     // jump / air time
     if (this.air) {
       this.airT += dt;
+      if (this.trick) {
+        this.trick.t += dt;
+        if (this.trick.t >= this.trick.dur) {
+          const done = this.trick;
+          this.trick = null;
+          this.bankTrick(done, env);
+        }
+      }
       this.z += this.vz * dt;
       this.vz -= GRAV * dt;
       if (this.z <= 0) this.land(env);
@@ -278,6 +379,8 @@ export class Rider {
 
     // solid props: a soft bump, only a very fast hit wipes you out
     for (const p of map.solidProps) {
+      // a real ollie clears the crates and barrels instead of bumping them
+      if (this.air && this.z > 6) continue;
       const dx = this.x - (p.x + 0.5);
       const dy = this.y - (p.y + 0.5);
       const d = Math.hypot(dx, dy);
@@ -325,20 +428,26 @@ export class Rider {
     this.air = false;
     const t = this.trick;
     this.trick = null;
-    if (t) {
-      const left = t.dur - t.t;
-      if (left > 0.09) {
-        this.bail('trick');
-        env.onBail?.('trick');
-      } else {
-        this.comboUp();
-        const pts = t.points * this.combo;
-        this.addScore(pts);
-        this.turbo = clamp(this.turbo + 10, 0, 100);
-        this.landedTrick = { name: t.name, points: pts, combo: this.combo, color: t.color };
-        env.onTrick?.(t, pts, this.combo);
-      }
+    if (t && t.t < t.dur - 0.001) {
+      // touched down mid-trick: the only wipeout left in the system, and it
+      // is fully telegraphed by the air bar over the rider
+      this.airChain = [];
+      this.bail('trick');
+      env.onBail?.('trick');
+      env.onLand?.(this);
+      return;
     }
+    // AI riders keep their trick live until touchdown; bank it here
+    if (t) this.bankTrick(t, env);
+    const chain = this.airChain;
+    if (chain.length >= 2) {
+      const bonus = chain.length === 2 ? 180 : 420;
+      this.addScore(bonus);
+      this.turbo = clamp(this.turbo + 8 * chain.length, 0, 100);
+      this.flow = clamp(this.flow + 0.10 * chain.length, 0, 1);
+      env.onChain?.(chain, bonus);
+    }
+    this.airChain = [];
     env.onLand?.(this);
   }
 
@@ -389,6 +498,7 @@ export class Rider {
     const pts = Math.round((110 + this.ai * 20) * Math.max(1, this.combo * 0.8));
     this.addScore(pts);
     this.turbo = clamp(this.turbo + 12, 0, 100);
+    this.flow = clamp(this.flow + 0.06, 0, 1);
     this.gateCd = this.style === 'hunter' ? 1.2 : 1.6;
     this.pickGate(run, gate, 2.2);
     return pts;
@@ -580,7 +690,15 @@ export class Rider {
           : 0.2)
       : this.lean * 0.5;
     const squash = this.trick?.id === 'grab' ? 0.82 : 1;
-    const scale = 0.34;
+    const scale = art.surferScale;
+    // The sheet has no compass directions, so the pose set comes from what the
+    // board is doing: wiping out, airborne, boosting, carving or cruising.
+    const state = this.lockT > 0 && this.wipe ? 'wipe'
+      : this.air ? 'air'
+        : this.boostT > 0 ? 'boost'
+          : (!this.air && this.carveT > 0.08 && Math.abs(this.lean) > 0.08) ? 'carve'
+            : 'cruise';
+    const hair = this.hair;
 
     // Wet reflection + foam wake make the board feel planted in the water.
     // The reflection is cut into offset horizontal bands so it ripples with
@@ -599,8 +717,9 @@ export class Rider {
           baseY,
         );
         ctx.scale(1, -0.38 + b * 0.012);
-        art.drawZel(ctx, 0, 0, this.dirName, frame, this.variant, {
-          scale, rot: -rot * 0.7, squash,
+        art.drawSurfer(ctx, 0, 0, this.dirName, frame, this.variant, {
+          scale, rot: -rot * 0.7, squash, state, hair,
+          shirt: this.shirt, pants: this.pants, board: this.board,
         });
         ctx.restore();
       }
@@ -623,6 +742,72 @@ export class Rider {
         anchor: 'center', alpha: 0.16 + Math.min(0.16, this.speed * 0.015), scale: foam,
       });
     }
+    // flow aura: a clean line lights the board up from underneath
+    if (this.flow > 0.14) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.lineWidth = 1.2;
+      for (let i = 0; i < 3; i++) {
+        const a = t * (1.6 + i * 0.5) + i * 2.1;
+        ctx.globalAlpha = this.flow * (0.16 + i * 0.05);
+        ctx.strokeStyle = i === 1 ? '#8fd3e8' : '#ffe066';
+        ctx.beginPath();
+        ctx.ellipse(sx, sy + 2, 23 + i * 5, 9 + i * 2.4, 0, a, a + Math.PI * 1.1);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // boost afterimages read as raw speed without a blur post-process
+    if (this.boostT > 0.05 && this.speed > 1) {
+      ctx.save();
+      for (let k = 1; k <= 2; k++) {
+        ctx.globalAlpha = 0.14 / k;
+        art.drawSurfer(ctx, sx - this.vx * 3.2 * k, sy - hump - this.vy * 2.1 * k,
+          this.dirName, frame, this.variant, {
+            scale, rot, squash, state, hair,
+            shirt: this.shirt, pants: this.pants, board: this.board,
+          });
+      }
+      ctx.restore();
+    }
+
+    // carve spray: the harder the lean, the wider the fan of water
+    if (!this.air && this.wet && this.carveT > 0.08 && this.speed > 4) {
+      const inv = 1 / Math.max(1, this.speed);
+      const dx = this.vx * inv, dy = this.vy * inv;
+      const px = -dy, py = dx;
+      const side = this.carveSide || 1;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(238,253,255,0.72)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 4; i++) {
+        const k = 0.5 + i * 0.28 + Math.sin(t * 9 + i) * 0.08;
+        const spread = 8 + i * 3 + this.flow * 8;
+        const bx = sx - dx * 8 + px * side * 4;
+        const by = sy + 2 - dy * 8 + py * side * 4;
+        ctx.globalAlpha = 0.5 - i * 0.09;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx - dx * k * 13 + px * side * spread, by - dy * k * 7 + py * side * spread * 0.55);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // slash carve shockwave
+    if (this.dashT > 0) {
+      const k = 1 - this.dashT / 0.34;
+      ctx.save();
+      ctx.globalAlpha = (1 - k) * 0.55;
+      ctx.strokeStyle = '#fff6c8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(sx, sy + 3, 14 + k * 34, 6 + k * 14, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     shadow(ctx, sx, sy + 2, 21, 7, 0.26);
     if (!this.isPlayer) {
       ctx.save();
@@ -635,11 +820,16 @@ export class Rider {
       ctx.restore();
     }
 
-    art.drawZel(ctx, sx, sy - hump, this.dirName, frame, this.variant, {
+    art.drawSurfer(ctx, sx, sy - hump, this.dirName, frame, this.variant, {
       scale,
       rot,
       alpha: this.lockT > 0 ? 0.85 : 1,
       squash,
+      state,
+      hair,
+      shirt: this.shirt,
+      pants: this.pants,
+      board: this.board,
     });
 
     // board spray trail
@@ -665,6 +855,30 @@ export class Rider {
       }
       ctx.globalAlpha = 1;
     }
+    // Air bar: fill shows the air left before touchdown, the thin line under
+    // it shows the current trick filling up. Both are deterministic, so a
+    // missed landing is a read you can learn instead of a dice roll.
+    if (this.isPlayer && this.air) {
+      const remain = (this.vz + Math.sqrt(Math.max(0, this.vz * this.vz + 2 * GRAV * this.z))) / GRAV;
+      const total = Math.max(0.2, remain + this.airT);
+      const bw = 34;
+      const bx = Math.round(sx - bw / 2);
+      const by = Math.round(sy - hump - (art.surfer?.cellH || 302) * scale - 10);
+      ctx.fillStyle = 'rgba(8,16,30,0.8)';
+      ctx.fillRect(bx - 1, by - 1, bw + 2, 4);
+      ctx.fillStyle = this.trick ? this.trick.color : '#8fd3e8';
+      ctx.fillRect(bx, by, Math.max(0, Math.round(bw * clamp(remain / total, 0, 1))), 3);
+      // landing tick
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(bx + bw - 1, by - 1, 1, 5);
+      if (this.trick) {
+        const p = clamp(this.trick.t / this.trick.dur, 0, 1);
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.fillRect(bx, by + 5, bw, 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(bx, by + 5, Math.round(bw * p), 2);
+      }
+    }
     if (this.flash > 0) {
       ctx.globalAlpha = this.flash * 0.6;
       ctx.fillStyle = '#fff3c4';
@@ -677,7 +891,7 @@ export class Rider {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       const w = ctx.measureText(this.name).width + 8;
-      const top = Math.round(sy - hump - (art.zel?.cellH || 296) * scale - 2);
+      const top = Math.round(sy - hump - (art.surfer?.cellH || 302) * scale - 2);
       ctx.fillStyle = 'rgba(8,16,30,0.72)';
       ctx.fillRect(Math.round(sx - w / 2), top, w, 9);
       ctx.fillStyle = tint;
